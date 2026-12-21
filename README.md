@@ -4,7 +4,7 @@ Unofficial Android port of [Severed Chains](https://github.com/Legend-of-Dragoon
 
 This port is made with the help of AI (Claude Code). It is not affiliated with the Severed Chains team or with Sony. **Please report problems in this repository's [Issues](../../issues), not to the Severed Chains team.**
 
-**Status:** early version (0.7). Download it from [Releases](../../releases/latest). Tested on an AYN Odin 2 Portal (Snapdragon 8 Gen 2, Android 13): title screen, field, battles and cutscenes run. Reports from other devices are welcome.
+**Status:** early version (0.8). Download it from [Releases](../../releases/latest). Tested on an AYN Odin 2 Portal (Snapdragon 8 Gen 2, Android 13): title screen, field, battles and cutscenes run. Reports from other devices are welcome.
 
 ## Installing
 
@@ -13,6 +13,10 @@ This port is made with the help of AI (Claude Code). It is not affiliated with t
 3. Tap **Play**. The first time, the game extracts its files from the discs.
 
 The launcher checks this repository's Releases for updates (channel **Stable**, or **Testing** for pre-releases) and installs them after you confirm. The launcher is in English, Portuguese and Spanish; the game itself uses Severed Chains' languages.
+
+**Portuguese (Brazil):** the game reads discs 1 and 2 translated by [Projeto Dragoon](https://projeto-dragoon.com.br) ("A Lenda Dragoon", with dubbing): apply their patches to your own US discs before importing them. Choose Português in the game's **Language** option for the Severed Chains menus, items and spells in Portuguese. Discs 3 and 4 are not translated yet. The translation is not included in this app.
+
+**Mods:** in the launcher, **Import mods** takes `.jar` mods or a mod pack `.zip` (such as the "Legend of Dragoon HD" texture pack). Mods are turned on or off in the game (Mods screen, grouped by category). Mods that call desktop OpenGL directly can't run on Android and are set aside.
 
 Requirements: Android 9 or newer, arm64, OpenGL ES 3.2, and several GB of free space. A controller is recommended.
 
@@ -38,9 +42,10 @@ The log has the app version, device model, Android version and graphics driver, 
 - Severed Chains: Monoxide and contributors, AGPL-3.0.
 - This port: AGPL-3.0 ([LICENSE](LICENSE)). Every third-party component in the APK, with its license text, is listed in the app (launcher > Credits).
 - The Legend of Dragoon © Sony Interactive Entertainment.
+- Portuguese disc translation and dubbing: [Projeto Dragoon](https://projeto-dragoon.com.br). The Portuguese menu terms follow their translation.
 
 ---
 
 ## Português
 
-Port não oficial do [Severed Chains](https://github.com/Legend-of-Dragoon-Modding/Severed-Chains) para Android, feito com ajuda de IA (Claude Code), sem vínculo com a equipe do Severed Chains nem com a Sony. O app não traz dados do jogo: você importa os 4 discos (`.bin` da versão americana) da sua própria cópia. Baixe o APK em [Releases](../../releases/latest). Problemas: abra uma [Issue](../../issues/new/choose) aqui, não com a equipe do Severed Chains, e anexe o log (no launcher, **Salvar log**) e, se o problema for visual, um print do momento. Instruções de build e documentação de desenvolvimento em [`docs/`](docs) e [`android/README.md`](android/README.md).
+Port não oficial do [Severed Chains](https://github.com/Legend-of-Dragoon-Modding/Severed-Chains) para Android, feito com ajuda de IA (Claude Code), sem vínculo com a equipe do Severed Chains nem com a Sony. O app não traz dados do jogo: você importa os 4 discos (`.bin` da versão americana) da sua própria cópia. Baixe o APK em [Releases](../../releases/latest). **Tradução:** o jogo lê os discos 1 e 2 traduzidos e dublados pelo [Projeto Dragoon](https://projeto-dragoon.com.br) (aplique os patches deles aos seus discos antes de importar) e tem menus, itens e magias em português (opção **Idioma (parcial)** no jogo); os discos 3 e 4 ainda estão em inglês. **Mods:** **Importar mods** no launcher aceita `.jar` e o `.zip` de pacotes como o "Legend of Dragoon HD"; ligar e desligar fica na tela Mods do jogo. Problemas: abra uma [Issue](../../issues/new/choose) aqui, não com a equipe do Severed Chains, e anexe o log (no launcher, **Salvar log**) e, se o problema for visual, um print do momento. Instruções de build e documentação de desenvolvimento em [`docs/`](docs) e [`android/README.md`](android/README.md).

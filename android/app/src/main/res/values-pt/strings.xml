@@ -73,6 +73,8 @@
     <string name="creditos_port_nome">Severed Chains para Android</string>
     <string name="creditos_port_descricao">Modificado em 2026 a partir do Severed Chains 3.0.0 (commit %s). As mudanças estão na pasta patches do código-fonte.</string>
     <string name="creditos_lod_descricao">Os dados do jogo vêm dos seus próprios discos. Este projeto não tem vínculo com a Sony.</string>
+    <string name="creditos_ptbr_nome">Tradução em português (A Lenda Dragoon)</string>
+    <string name="creditos_ptbr_descricao">O Severed Chains lê os discos 1 e 2 traduzidos pelo Projeto Dragoon, com a dublagem deles, e os menus em português usam os termos da tradução deles. A tradução não vem no app: aplique os patches deles aos seus discos. Os discos 3 e 4 ainda não estão traduzidos.</string>
     <string name="creditos_build_android">Build Android: %s</string>
     <string name="creditos_ffmpeg_descricao">Toca o vídeo de abertura. FFmpeg compilado sem partes GPL, com OpenSSL (Apache-2.0).</string>
     <string name="creditos_java_nome">Bibliotecas Java usadas pelo jogo</string>

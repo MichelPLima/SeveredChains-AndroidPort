@@ -55,6 +55,8 @@ class CreditosActivity : Activity() {
                 "AGPL-3.0", listOf("asset:jogo/credits.txt", "asset:jogo/LICENSE"), Projeto.URL_SEVERED_CHAINS, Projeto.URL_SEVERED_CHAINS),
             Componente("The Legend of Dragoon", "© Sony Interactive Entertainment", getString(R.string.creditos_lod_descricao),
                 null, emptyList(), null),
+            Componente(getString(R.string.creditos_ptbr_nome), "Projeto Dragoon", getString(R.string.creditos_ptbr_descricao),
+                null, emptyList(), "https://projeto-dragoon.com.br"),
             Componente("OpenJDK 25", colab("Oracle"), getString(R.string.creditos_build_android, "${Projeto.REPOSITORIO} (scripts: kelvinalumotos/android-openjdk-build-multiarch)"),
                 "GPL-2.0 + Classpath Exception", listOf("java:legal/java.base/LICENSE", "java:legal/java.base/ASSEMBLY_EXCEPTION", "java:legal/java.base/ADDITIONAL_LICENSE_INFO"),
                 "https://openjdk.org", Projeto.URL_FONTES_JRE),
