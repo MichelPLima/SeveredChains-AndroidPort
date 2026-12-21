@@ -1,0 +1,475 @@
+From f70e3a072e34d916b328beaa9c02ac66fc5fd752 Mon Sep 17 00:00:00 2001
+From: MichelPLima <109321208+MichelPLima@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 19:58:05 -0300
+Subject: [PATCH 11/13] =?UTF-8?q?Tradu=C3=A7=C3=A3o:=20discos=20com=20a=20?=
+ =?UTF-8?q?tradu=C3=A7=C3=A3o=20PT-BR=20do=20Projeto=20Dragoon?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Suporte aos discos 1 e 2 traduzidos pelo Projeto Dragoon
+(projeto-dragoon.com.br). Os discos 3 e 4 seguem em inglês.
+
+- PtBrDiscText: tabela de caracteres da tradução (ã á é ê ç ó í à ô ú õ â,
+  maiúsculas acentuadas, º e aspas de fechamento). Detecta os discos
+  traduzidos pelos scripts extraídos (mínimo de 100 letras da tradução,
+  bem acima dos 12 acertos acidentais do DRGN24 original).
+- LodString: decodifica os códigos da tradução quando o disco é traduzido.
+- ScriptPatcher: o ';' (que a tradução usa como 'ç') não aborta mais o
+  patch; patches que não casam com o script traduzido são pulados com
+  aviso (8 no total, todos do texto original em inglês).
+- PtBrScriptMemory: os tradutores moveram textos para depois do fim de
+  cada script (no resto do MRG e no preenchimento). Mantém esses dados na
+  extração (DRGN21 a 24, mínimo de 200 letras) para os ponteiros
+  realocados não lerem lixo nem espremerem a caixa de texto.
+- SharedDiscFiles: a árvore de arquivos é montada a partir do disco 4,
+  então XA/LODXA00 a 02 (vozes dubladas das cenas e dos golpes) vinham do
+  disco 4 em inglês. Agora a cópia do disco mais antigo (1 a 3) vence.
+- GameEngine: detecta a tradução antes de aplicar os patches de script.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/main/java/legend/core/GameEngine.java     |   2 +
+ .../java/legend/game/types/LodString.java     |  10 ++
+ .../java/legend/game/types/PtBrDiscText.java  | 167 ++++++++++++++++++
+ .../game/unpacker/PtBrScriptMemory.java       |  97 ++++++++++
+ .../legend/game/unpacker/SharedDiscFiles.java |  34 ++++
+ .../java/legend/game/unpacker/Unpacker.java   |   6 +-
+ .../game/unpacker/scripts/ScriptPatcher.java  |  13 +-
+ 7 files changed, 325 insertions(+), 4 deletions(-)
+ create mode 100644 src/main/java/legend/game/types/PtBrDiscText.java
+ create mode 100644 src/main/java/legend/game/unpacker/PtBrScriptMemory.java
+ create mode 100644 src/main/java/legend/game/unpacker/SharedDiscFiles.java
+
+diff --git a/src/main/java/legend/core/GameEngine.java b/src/main/java/legend/core/GameEngine.java
+index 4926380d4..fa9c350b2 100644
+--- a/src/main/java/legend/core/GameEngine.java
++++ b/src/main/java/legend/core/GameEngine.java
+@@ -52,6 +52,7 @@ import legend.game.ui.GameOverlay;
+ import legend.game.unpacker.Unpacker;
+ import legend.game.unpacker.UnpackerException;
+ import legend.game.unpacker.UnpackerStoppedRuntimeException;
++import legend.game.types.PtBrDiscText;
+ import legend.game.unpacker.scripts.ScriptPatcher;
+ import org.apache.logging.log4j.LogManager;
+ import org.apache.logging.log4j.Logger;
+@@ -216,6 +217,7 @@ public final class GameEngine {
+           }
+ 
+           statusText = I18n.translate("unpacker.patching_scripts");
++          PtBrDiscText.detect(Path.of("./files"), Path.of("./patches/scripts.csv"));
+           try {
+             new ScriptPatcher(Path.of("./patches"), Path.of("./files"), Path.of("./files/patches/cache"), Path.of("./files/patches/backups")).apply();
+           } catch(final Exception e) {
+diff --git a/src/main/java/legend/game/types/LodString.java b/src/main/java/legend/game/types/LodString.java
+index f7d6915cc..7a09bd1a9 100644
+--- a/src/main/java/legend/game/types/LodString.java
++++ b/src/main/java/legend/game/types/LodString.java
+@@ -114,6 +114,11 @@ public class LodString {
+       return chr;
+     }
+ 
++    final int ptBr = PtBrDiscText.toLodChar(chr);
++    if(ptBr != -1) {
++      return ptBr;
++    }
++
+     return switch(chr) {
+       case ' ' -> 0x00;
+       case ',' -> 0x01;
+@@ -212,6 +217,11 @@ public class LodString {
+       return (char)lodChar;
+     }
+ 
++    final char ptBr = PtBrDiscText.toUnicode(lodChar);
++    if(ptBr != 0) {
++      return ptBr;
++    }
++
+     return switch(lodChar) {
+       case 0x00 -> ' ';
+       case 0x01 -> ',';
+diff --git a/src/main/java/legend/game/types/PtBrDiscText.java b/src/main/java/legend/game/types/PtBrDiscText.java
+new file mode 100644
+index 000000000..895d3fc03
+--- /dev/null
++++ b/src/main/java/legend/game/types/PtBrDiscText.java
+@@ -0,0 +1,167 @@
++package legend.game.types;
++
++import org.apache.logging.log4j.LogManager;
++import org.apache.logging.log4j.Logger;
++
++import java.io.IOException;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.List;
++import java.util.Locale;
++import java.util.stream.Stream;
++
++/**
++ * Text of discs patched with the Brazilian Portuguese fan translation "A Lenda Dragoon" (SeveredChains-Android port).
++ *
++ * <p>The translation keeps the retail text encoding and adds accented letters as extra glyphs in the disc font: lowercase at
++ * 0x71-0x80, uppercase 0x11 below their lowercase, "ç" in place of the retail ';' (0x55) and a closing quote in place of
++ * the retail box glyph (0x56). Severed Chains draws text with its
++ * own fonts (which already have every Portuguese letter) and decodes retail codes with {@link LodString#fromLodChar}, so without
++ * this table those letters show up as '?' (and ';').</p>
++ *
++ * <p>Detection: retail English text never has a code in 0x71-0x80 between two letters; the translated scripts have hundreds.
++ * {@code -Dsc.discText=ptbr|original} forces either table.</p>
++ */
++public final class PtBrDiscText {
++  private PtBrDiscText() { }
++
++  private static final Logger LOGGER = LogManager.getFormatterLogger(PtBrDiscText.class);
++
++  /** Well above the accidental matches in untranslated discs (0 in the patched scripts, 12 in all of DRGN24) */
++  private static final int MIN_HITS = 100;
++
++  /** Retail code -> Unicode, 0 when the code isn't a translation glyph */
++  private static final char[] TO_UNICODE = new char[0x81];
++  private static volatile boolean active;
++
++  static {
++    // Seen in the translated text
++    map(0x71, 'à'); map(0x72, 'á'); map(0x73, 'â'); map(0x74, 'ã');
++    map(0x76, 'é'); map(0x77, 'ê'); map(0x79, 'í');
++    map(0x7c, 'ó'); map(0x7d, 'ô'); map(0x7e, 'õ'); map(0x80, 'ú');
++    map(0x62, 'Â'); map(0x65, 'É'); map(0x6b, 'Ó');
++    map(0x55, 'ç'); map(0x57, 'º');
++    // Closing quote (retail 0x56, a box glyph); the opening one is the retail '"' (0x0a)
++    map(0x56, '"');
++
++    // Uppercase = lowercase - 0x11 (Â, É and Ó above follow it)
++    map(0x60, 'À'); map(0x61, 'Á'); map(0x63, 'Ã'); map(0x66, 'Ê'); map(0x68, 'Í');
++    map(0x6c, 'Ô'); map(0x6d, 'Õ'); map(0x6f, 'Ú');
++  }
++
++  private static void map(final int code, final char c) {
++    TO_UNICODE[code] = c;
++  }
++
++  public static boolean isActive() {
++    return active;
++  }
++
++  /** The translation's letter for a retail code, or 0 when it isn't one (or the discs aren't translated) */
++  public static char toUnicode(final int lodChar) {
++    if(!active || lodChar < 0 || lodChar >= TO_UNICODE.length) {
++      return 0;
++    }
++
++    return TO_UNICODE[lodChar];
++  }
++
++  /** The retail code of one of the translation's letters, or -1 */
++  public static int toLodChar(final char chr) {
++    if(!active || chr == '"') {
++      return -1;
++    }
++
++    for(int code = 0; code < TO_UNICODE.length; code++) {
++      if(TO_UNICODE[code] == chr) {
++        return code;
++      }
++    }
++
++    return -1;
++  }
++
++  /**
++   * The script tokenizer reads ';' as the start of a comment, which cuts "data str[...]" lines that contain retail code 0x55
++   * (the translation's "ç"). Writes it as {@code <chr=0x55>} inside strings, which assembles back to the same code.
++   */
++  public static Stream<String> protectSemicolons(final Stream<String> lines) {
++    return lines.map(line -> {
++      final int start = line.indexOf("str[");
++      final int end = line.lastIndexOf(']');
++
++      if(start == -1 || end <= start || line.indexOf(';', start) == -1 || line.indexOf(';', start) > end) {
++        return line;
++      }
++
++      return line.substring(0, start) + line.substring(start, end).replace(";", "<chr=0x55>") + line.substring(end);
++    });
++  }
++
++  /** Looks for the translation's letters in the scripts that Severed Chains patches (the submap ones hold most of the dialogue) */
++  public static void detect(final Path filesDir, final Path patchList) {
++    final String forced = System.getProperty("sc.discText", "auto").toLowerCase(Locale.ROOT);
++
++    if("ptbr".equals(forced) || "original".equals(forced)) {
++      active = "ptbr".equals(forced);
++      LOGGER.info("Disc text: %s (forced by sc.discText)", active ? "PT-BR translation" : "original");
++      return;
++    }
++
++    int hits = 0;
++    int scanned = 0;
++
++    try {
++      final List<String> lines = Files.readAllLines(patchList);
++
++      for(final String line : lines) {
++        if(hits >= MIN_HITS) {
++          break;
++        }
++
++        final String[] columns = line.split(",");
++
++        if(columns.length < 2 || !columns[1].startsWith("SECT/")) {
++          continue;
++        }
++
++        final Path file = filesDir.resolve(columns[1]);
++
++        if(!Files.isRegularFile(file)) {
++          continue;
++        }
++
++        hits += countLetters(Files.readAllBytes(file));
++        scanned++;
++      }
++    } catch(final IOException e) {
++      LOGGER.warn("Failed to scan the disc text", e);
++    }
++
++    active = hits >= MIN_HITS;
++    LOGGER.info("Disc text: %s (%d translation letters in %d scripts)", active ? "PT-BR translation" : "original", hits, scanned);
++  }
++
++  /** Translation letters (codes 0x71-0x80 between two letters) in a block of retail text or script data */
++  public static int countLetters(final byte[] data) {
++    int hits = 0;
++
++    for(int i = 2; i + 3 < data.length; i += 2) {
++      final int c = u16(data, i);
++
++      if(c >= 0x71 && c <= 0x80 && isLetter(u16(data, i - 2)) && isLetter(u16(data, i + 2))) {
++        hits++;
++      }
++    }
++
++    return hits;
++  }
++
++  private static int u16(final byte[] data, final int offset) {
++    return data[offset] & 0xff | (data[offset + 1] & 0xff) << 8;
++  }
++
++  private static boolean isLetter(final int c) {
++    return c >= 0x1f && c <= 0x52;
++  }
++}
+diff --git a/src/main/java/legend/game/unpacker/PtBrScriptMemory.java b/src/main/java/legend/game/unpacker/PtBrScriptMemory.java
+new file mode 100644
+index 000000000..bed40bc47
+--- /dev/null
++++ b/src/main/java/legend/game/unpacker/PtBrScriptMemory.java
+@@ -0,0 +1,97 @@
++package legend.game.unpacker;
++
++import legend.game.types.PtBrDiscText;
++import org.apache.logging.log4j.LogManager;
++import org.apache.logging.log4j.Logger;
++
++import java.util.Set;
++import java.util.concurrent.ConcurrentHashMap;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
++
++/**
++ * Submap scripts of discs patched with the PT-BR fan translation "A Lenda Dragoon" (SeveredChains-Android port).
++ *
++ * <p>On the PS1 a submap's script archive (DRGN21-24, every third file: the cut's file index + 2) is read into memory whole,
++ * sector padding included, and its scripts run from there. The translation moved most of its longer strings and textbox sizes
++ * past the end of their script, into the rest of the archive and into that padding, and repointed the scripts' relative
++ * pointers there. Severed Chains extracts each script on its own and drops the padding, so those pointers read garbage
++ * (squeezed textboxes, stray glyphs).</p>
++ *
++ * <p>For translated archives each script is extracted together with everything that follows it in the archive's memory, so the
++ * relative pointers find the same data as on the PS1. Retail archives are untouched.</p>
++ */
++public final class PtBrScriptMemory {
++  private PtBrScriptMemory() { }
++
++  private static final Logger LOGGER = LogManager.getFormatterLogger(PtBrScriptMemory.class);
++
++  private static final Pattern SUBMAP_ARCHIVE = Pattern.compile("^SECT/DRGN2[1-4]\\.BIN$");
++  private static final Pattern SCRIPT_ARCHIVE = Pattern.compile("^(SECT/DRGN2[1-4]\\.BIN)/(\\d+)$");
++  /** Untranslated DRGN24 has 12 accidental matches; a translated DRGN21 has thousands */
++  private static final int MIN_LETTERS = 200;
++
++  private static final Set<String> TRANSLATED = ConcurrentHashMap.newKeySet();
++
++  /** Called for every MRG before it's split: decides whether a DRGN21-24 archive holds the translation */
++  public static void prepare(final PathNode node, final MrgArchive archive) {
++    if(!SUBMAP_ARCHIVE.matcher(node.fullPath).matches()) {
++      return;
++    }
++
++    int letters = 0;
++    int i = 0;
++    for(final MrgArchive.Entry entry : archive) {
++      if(letters >= MIN_LETTERS) {
++        break;
++      }
++
++      if(isScriptArchive(i) && !entry.virtual() && entry.size() >= 8) {
++        final FileData scripts = node.data.slice(entry.offset(), entry.size());
++
++        if(scripts.readInt(0x0) == MrgArchive.MAGIC) {
++          for(final MrgArchive.Entry script : new MrgArchive(scripts, false)) {
++            if(!script.virtual()) {
++              letters += PtBrDiscText.countLetters(scripts.slice(script.offset(), script.size()).getBytes());
++            }
++          }
++        }
++      }
++
++      i++;
++    }
++
++    if(letters >= MIN_LETTERS) {
++      TRANSLATED.add(node.fullPath);
++      LOGGER.info("%s has the PT-BR translation: scripts keep the rest of their archive's memory", node.fullPath);
++    }
++  }
++
++  /** The data of one entry of an MRG: the plain slice, or for translated script archives the slice plus what follows it */
++  public static FileData slice(final PathNode node, final MrgArchive archive, final int index, final MrgArchive.Entry entry) {
++    // DRGN21-24 itself: keep the sector padding after each script archive
++    if(isScriptArchive(index) && TRANSLATED.contains(node.fullPath)) {
++      int end = node.data.size();
++
++      for(final MrgArchive.Entry other : archive) {
++        if(!other.virtual() && other.offset() > entry.offset() && other.offset() < end) {
++          end = other.offset();
++        }
++      }
++
++      return node.data.slice(entry.offset(), Math.max(entry.size(), end - entry.offset()));
++    }
++
++    // A script archive inside it: each script runs from its offset to the end of the archive's memory
++    final Matcher matcher = SCRIPT_ARCHIVE.matcher(node.fullPath);
++    if(matcher.matches() && TRANSLATED.contains(matcher.group(1)) && isScriptArchive(Integer.parseInt(matcher.group(2)))) {
++      return node.data.slice(entry.offset(), Math.max(entry.size(), node.data.size() - entry.offset()));
++    }
++
++    return node.data.slice(entry.offset(), entry.size());
++  }
++
++  private static boolean isScriptArchive(final int fileIndex) {
++    return fileIndex > 0 && fileIndex % 3 == 0;
++  }
++}
+diff --git a/src/main/java/legend/game/unpacker/SharedDiscFiles.java b/src/main/java/legend/game/unpacker/SharedDiscFiles.java
+new file mode 100644
+index 000000000..5a30534e8
+--- /dev/null
++++ b/src/main/java/legend/game/unpacker/SharedDiscFiles.java
+@@ -0,0 +1,34 @@
++package legend.game.unpacker;
++
++import org.apache.logging.log4j.LogManager;
++import org.apache.logging.log4j.Logger;
++
++import java.util.regex.Pattern;
++
++/**
++ * Some files are on every disc. The file tree is built from disc 4 and the other discs only add what's missing, so a
++ * shared file always comes from disc 4.
++ *
++ * <p>The voiced scene tracks (XA/LODXA00-02) are the same on every retail disc, but the PT-BR fan translation dubs
++ * them on discs 1 and 2 while discs 3 and 4 stay in English. For these the earliest disc wins instead: with retail
++ * discs nothing changes, with translated discs 1/2 the dub is used.
++ */
++public final class SharedDiscFiles {
++  private static final Logger LOGGER = LogManager.getFormatterLogger(SharedDiscFiles.class);
++
++  private static final Pattern EARLIEST_DISC_WINS = Pattern.compile("^LODXA0[0-2]\\.XA$");
++
++  private SharedDiscFiles() { }
++
++  /** Adds an entry read from one disc to the merged tree, in place of {@code children().putIfAbsent} */
++  public static void add(final DirectoryEntry destination, final DirectoryEntry entry) {
++    final DirectoryEntry existing = destination.children().putIfAbsent(entry.name(), entry);
++
++    // The destination directory itself comes from the first disc read (disc 4): replace only what came from it, so the
++    // first of discs 1-3 to carry the file wins
++    if(existing != null && !entry.isDirectory() && "XA".equals(destination.name()) && EARLIEST_DISC_WINS.matcher(entry.name()).matches() && existing.reader() == destination.reader() && entry.reader() != destination.reader()) {
++      destination.children().put(entry.name(), entry);
++      LOGGER.info("XA/%s: using the copy from an earlier disc", entry.name());
++    }
++  }
++}
+diff --git a/src/main/java/legend/game/unpacker/Unpacker.java b/src/main/java/legend/game/unpacker/Unpacker.java
+index beb4e5aa4..d9fd75b6a 100644
+--- a/src/main/java/legend/game/unpacker/Unpacker.java
++++ b/src/main/java/legend/game/unpacker/Unpacker.java
+@@ -477,7 +477,7 @@ public final class Unpacker {
+       final DirectoryEntry directory = DirectoryEntry.fromArray(source.reader(), sectorData, sectorOffset);
+ 
+       if(!".".equals(directory.name()) && !"..".equals(directory.name())) {
+-        destinationTree.children().putIfAbsent(directory.name(), directory);
++        SharedDiscFiles.add(destinationTree, directory);
+ 
+         if(directory.isDirectory()) {
+           populateDirectoryTree(directory, destinationTree.children().get(directory.name()));
+@@ -599,10 +599,12 @@ public final class Unpacker {
+       transformations.addNode(node.fullPath, EMPTY_DIRECTORY_SENTINEL);
+     }
+ 
++    PtBrScriptMemory.prepare(node, archive);
++
+     int i = 0;
+     for(final MrgArchive.Entry entry : archive) {
+       if(!entry.virtual()) {
+-        transformations.addChild(node, Integer.toString(i), node.data.slice(entry.offset(), entry.size()));
++        transformations.addChild(node, Integer.toString(i), PtBrScriptMemory.slice(node, archive, i, entry));
+       }
+ 
+       i++;
+diff --git a/src/main/java/legend/game/unpacker/scripts/ScriptPatcher.java b/src/main/java/legend/game/unpacker/scripts/ScriptPatcher.java
+index 41c63d7a8..1f6d05832 100644
+--- a/src/main/java/legend/game/unpacker/scripts/ScriptPatcher.java
++++ b/src/main/java/legend/game/unpacker/scripts/ScriptPatcher.java
+@@ -6,6 +6,7 @@ import it.unimi.dsi.fastutil.ints.Int2IntMap;
+ import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
+ import it.unimi.dsi.fastutil.ints.IntArrayList;
+ import it.unimi.dsi.fastutil.ints.IntList;
++import legend.game.types.PtBrDiscText;
+ import org.apache.commons.io.FileUtils;
+ import org.apache.logging.log4j.LogManager;
+ import org.apache.logging.log4j.Logger;
+@@ -169,7 +170,15 @@ public class ScriptPatcher {
+ 
+         try {
+           this.patchFile(patch);
+-        } catch(final PatchFailedException error) {
++        } catch(final PatchFailedException | RuntimeException error) {
++          // Discs with the PT-BR fan translation: a few patches expect the retail English text around their changes. Keep the
++          // translated script as it is instead of stopping the game.
++          if(PtBrDiscText.isActive()) {
++            LOGGER.warn("Skipping patch %s (doesn't match the translated script): %s", patch.patchFile, error.getMessage());
++            changed = true;
++            continue;
++          }
++
+           LOGGER.error("Patch failed for script: %s", patch.patchFile);
+           throw error;
+         }
+@@ -269,7 +278,7 @@ public class ScriptPatcher {
+   private List<String> decompile(final String name, final byte[] data, final IntList branches, final Int2IntMap tableLengths) {
+     final Script script = SCRIPTS.disassemble(name, data, branches, tableLengths);
+     final String decompiledOutput = this.translator.translate(script, SCRIPTS.meta(), true, true, false);
+-    return decompiledOutput.lines().toList();
++    return PtBrDiscText.protectSemicolons(decompiledOutput.lines()).toList();
+   }
+ 
+   private byte[] recompile(final String name, final String patched) {
+-- 
+2.56.1.windows.2
+

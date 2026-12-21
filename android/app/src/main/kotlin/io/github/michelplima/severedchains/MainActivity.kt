@@ -1,6 +1,7 @@
 package io.github.michelplima.severedchains
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
@@ -35,6 +36,9 @@ class MainActivity : Activity() {
     private lateinit var importar: Button
     private lateinit var jogar: Button
     private lateinit var idioma: Button
+    private lateinit var estadoMods: TextView
+    private lateinit var importarMods: Button
+    private lateinit var removerMods: Button
     private lateinit var estadoAtualizacao: TextView
     private lateinit var botaoCanal: Button
     private lateinit var botaoAtualizar: Button
@@ -172,6 +176,20 @@ class MainActivity : Activity() {
         botoes.addView(jogar, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(12f) })
         janela.addView(botoes, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(14f) })
 
+        // Mods: só importar e remover aqui; ligar e desligar fica no jogo (tela Mods da campanha)
+        janela.addView(Visual.divisor(this), LinearLayout.LayoutParams(MATCH_PARENT, 1).apply { topMargin = dp(12f); bottomMargin = dp(6f) })
+        val linhaMods = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        estadoMods = Visual.texto(this, "", 12.5f, Visual.TEXTO_SECUNDARIO)
+        linhaMods.addView(estadoMods, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        importarMods = Visual.botao(this, getString(R.string.importar_mods), Visual.Estilo.DISCRETO) { if(!ocupado) Mods.pedir(this) }
+        removerMods = Visual.botao(this, getString(R.string.remover_mods), Visual.Estilo.DISCRETO) { confirmarRemoverMods() }
+        linhaMods.addView(importarMods)
+        linhaMods.addView(removerMods, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(4f) })
+        janela.addView(linhaMods, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+
         // Atualizações: versão instalada, canal e o que há de novo no GitHub
         janela.addView(Visual.divisor(this), LinearLayout.LayoutParams(MATCH_PARENT, 1).apply { topMargin = dp(12f); bottomMargin = dp(6f) })
         val linhaAtualizacao = LinearLayout(this).apply {
@@ -213,7 +231,23 @@ class MainActivity : Activity() {
             botaoCanal.isEnabled = !ocupado && !verificando
         }
         jogar.isEnabled = !ocupado && n == linhas.size
+        atualizarMods()
     }
+
+    private fun atualizarMods() {
+        if(!::estadoMods.isInitialized) return
+        val n = Mods.instalados(this)
+        val fora = Mods.incompativeis(this)
+        estadoMods.text = when {
+            n == 0 && fora == 0 -> getString(R.string.mods_nenhum)
+            fora == 0 -> getString(R.string.mods_resumo, n, gb(Mods.tamanho(this)))
+            else -> getString(R.string.mods_resumo_incompativeis, n, gb(Mods.tamanho(this)), fora)
+        }
+        importarMods.isEnabled = !ocupado
+        removerMods.isEnabled = !ocupado && (n > 0 || fora > 0)
+    }
+
+    private fun gb(bytes: Long) = "%.1f GB".format(bytes / 1073741824.0)
 
     private fun definirOcupado(sim: Boolean) {
         ocupado = sim
@@ -414,12 +448,70 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    private fun importarMods(uris: List<Uri>) {
+        if(ocupado) return
+        definirOcupado(true)
+        // O pacote HD tem 17 GB: alguns minutos com a tela acesa
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        Thread {
+            var resultado: Mods.Resultado? = null
+            var erro: String? = null
+            try {
+                resultado = Mods.importar(this, uris, object : Mods.Andamento {
+                    override fun copiando(nome: String, copiados: Long, total: Long) = runOnUiThread {
+                        val pct = if(total > 0) (copiados * 100 / total).toInt() else 0
+                        mostrarMensagem(getString(R.string.msg_importando_mods, nome, pct, gb(copiados)), Visual.TEXTO)
+                    }
+                })
+            } catch(e: Throwable) {
+                Logs.escrever(this, "ERRO ao importar mods: ${e.stackTraceToString()}")
+                erro = getString(R.string.msg_erro_inesperado, (e.message ?: e).toString())
+            } finally {
+                runOnUiThread {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    definirOcupado(false)
+                    val r = resultado
+                    val partes = mutableListOf<String>()
+                    if(r != null) {
+                        if(r.mods > 0 || r.arquivos > 0) partes += getString(R.string.msg_mods_importados, r.mods, r.arquivos)
+                        if(r.incompativeis.isNotEmpty()) partes += getString(R.string.msg_mods_incompativeis, r.incompativeis.joinToString(", "))
+                        partes += r.recusas
+                        if(r.mods > 0) partes += getString(R.string.msg_mods_ativar)
+                    }
+                    erro?.let { partes += it }
+                    val falhou = erro != null || r == null || r.recusas.isNotEmpty()
+                    mostrarMensagem(partes.joinToString("\n"), if(falhou) Visual.ERRO else Visual.TEXTO)
+                }
+            }
+        }.start()
+    }
+
+    private fun confirmarRemoverMods() {
+        if(ocupado) return
+        AlertDialog.Builder(this)
+            .setMessage(getString(R.string.mods_remover_confirmar, gb(Mods.tamanho(this))))
+            .setPositiveButton(R.string.remover_mods) { _, _ ->
+                definirOcupado(true)
+                Thread {
+                    Mods.remover(this)
+                    runOnUiThread {
+                        definirOcupado(false)
+                        mostrarMensagem(getString(R.string.msg_mods_removidos), Visual.TEXTO)
+                    }
+                }.start()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     @Deprecated("API de Activity sem AndroidX")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         SalvarLog.resultado(this, requestCode, resultCode, data)
         val discos = Discos.escolhidos(requestCode, resultCode, data)
         if(discos.isNotEmpty()) importarDiscos(discos)
+        val mods = Mods.escolhidos(requestCode, resultCode, data)
+        if(mods.isNotEmpty()) importarMods(mods)
     }
 }
 

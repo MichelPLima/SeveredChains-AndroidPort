@@ -20,5 +20,8 @@ Patches:
 | 0008 | GLES: pular desenho com menos vértices que uma primitiva (a Adreno reportava como erro grave, que virava notificação na batalha) | 3 (M3) |
 | 0009 | Android: identidade do port (`AndroidPort`): versão "3.0.0 - Android X" na tela título e no log, crash e link de problemas do "About" apontando para o port, `openUrl` pelo app | 3 (M3) |
 | 0010 | Android: sem Discord Rich Presence e sem o depurador JavaFX ("Debug: open debugger") | 3 (M3) |
+| 0011 | Tradução PT-BR do Projeto Dragoon nos discos: `PtBrDiscText` (tabela de caracteres e detecção), `PtBrScriptMemory` (textos realocados pelos tradutores), `SharedDiscFiles` (dublagem LODXA00-02 do disco mais antigo), `;` tolerado no `ScriptPatcher` | 4 |
+| 0012 | Idioma pt_BR: `lang/*.pt_BR.lang`, `LocalizedGfx` + `gfx/ui/title_menu.pt_BR.png` (menu da tela título), título da ordem de turnos pelo I18n | 4 |
+| 0013 | Mods por categoria: `ModCategories` + `lod_core/mod_categories.txt` (pacote HD), grupos recolhíveis na `ModsScreen`, `lang/pacotehd.pt_BR.lang` | 4 |
 
 Diretório base configurável (`-Dsc.gameDir`): provavelmente desnecessário, porque o app faz `chdir` para a pasta do jogo antes de criar a JVM e o jogo usa caminhos relativos.

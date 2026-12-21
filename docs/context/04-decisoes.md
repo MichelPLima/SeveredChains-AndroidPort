@@ -124,5 +124,13 @@ Formato: data, decisão, motivo, status. Não apagar entradas antigas: marcar co
 - Motivo: a chave nunca sai da máquina do Michel; o custo é um passo manual por versão. Escolha do Michel
 - Status: aceita
 
+## 2026-12-21: Tradução PT-BR dos discos, idioma pt_BR e mods no Android
+- Decisão (tradução): o motor reconhece os discos da tradução PT-BR do Projeto Dragoon pelo texto dos scripts (PtBrDiscText) e só então usa a tabela de acentos dela; os scripts traduzidos levam junto o resto do MRG (PtBrScriptMemory, os tradutores realocaram textos e caixas para lá); as faixas de voz XA LODXA00-02 vêm do primeiro disco que as tiver (SharedDiscFiles, para a dublagem). O port não traz a tradução: o jogador aplica os patches do Projeto Dragoon
+- Decisão (idioma): arquivos `lang/*.pt_BR.lang` (menus, itens, magias, nomes dos mods do pacote HD) e imagem `gfx/ui/title_menu.pt_BR.png` escolhida por LocalizedGfx
+- Decisão (mods): no Android, o launcher só importa e remove mods (um .jar ou um .zip de pacote, lido em sequência do seletor). Ligar e desligar fica no jogo, na tela Mods da campanha, agora agrupada por categoria (catálogo `lod_core/mod_categories.txt` no jar + `mods/categories.txt` opcional). Mods com referência a `org/lwjgl/opengl/` vão para `mods-incompativeis/` na importação, porque o OpenGL de PC não existe no contexto GLES e travaria o jogo
+- Motivo: pedidos do Michel (tradução + pacote HD no Odin); escolher mods por campanha já é o modelo do Severed Chains e funciona com o controle
+- Pendente: autorização/créditos do Projeto Dragoon antes de publicar; teste no Odin (memória com -Xmx2048m e texturas 4K)
+- Status: aceita, em teste
+
 ## Em aberto
 - Shaders: conversão em runtime ou pré-conversão no build

@@ -130,4 +130,20 @@
     <string name="jvm_erro_thread">no se pudo crear el hilo de la JVM</string>
     <string name="jvm_erro_ja_iniciada">la JVM ya se inició en este proceso</string>
     <string name="jvm_erro_codigo">error %d</string>
+
+    <!-- Mods -->
+    <string name="importar_mods">Importar mods</string>
+    <string name="remover_mods">Quitar mods</string>
+    <string name="mods_nenhum">Mods: ninguno</string>
+    <string name="mods_resumo">Mods: %1$d (%2$s)</string>
+    <string name="mods_resumo_incompativeis">Mods: %1$d (%2$s) · %3$d incompatibles con Android</string>
+    <string name="msg_importando_mods">Importando %1$s… %2$d%% (%3$s)</string>
+    <string name="msg_mods_importados">Instalados: %1$d mod(s) y %2$d archivo(s) de datos.</string>
+    <string name="msg_mods_incompativeis">Apartados por usar OpenGL de PC (no funcionan en Android): %s.</string>
+    <string name="msg_mods_ativar">Activa o desactiva los mods dentro del juego, en la pantalla Mods de la campaña.</string>
+    <string name="mods_recusa_espaco">espacio insuficiente (necesita %1$d MB, hay %2$d MB libres)</string>
+    <string name="mods_recusa_tipo">no es un mod (.jar) ni un paquete de mods (.zip)</string>
+    <string name="mods_recusa_vazio">no se encontraron mods en el paquete</string>
+    <string name="mods_remover_confirmar">¿Quitar todos los mods y sus datos (%s)?</string>
+    <string name="msg_mods_removidos">Mods quitados.</string>
 </resources>

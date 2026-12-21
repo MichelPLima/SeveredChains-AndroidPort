@@ -130,4 +130,20 @@
     <string name="jvm_erro_thread">couldn\'t create the JVM thread</string>
     <string name="jvm_erro_ja_iniciada">the JVM was already started in this process</string>
     <string name="jvm_erro_codigo">error %d</string>
+
+    <!-- Mods -->
+    <string name="importar_mods">Import mods</string>
+    <string name="remover_mods">Remove mods</string>
+    <string name="mods_nenhum">Mods: none</string>
+    <string name="mods_resumo">Mods: %1$d (%2$s)</string>
+    <string name="mods_resumo_incompativeis">Mods: %1$d (%2$s) · %3$d incompatible with Android</string>
+    <string name="msg_importando_mods">Importing %1$s… %2$d%% (%3$s)</string>
+    <string name="msg_mods_importados">Installed: %1$d mod(s) and %2$d data file(s).</string>
+    <string name="msg_mods_incompativeis">Set aside because they use PC OpenGL (they don\'t work on Android): %s.</string>
+    <string name="msg_mods_ativar">Turn mods on or off in the game, on the campaign\'s Mods screen.</string>
+    <string name="mods_recusa_espaco">not enough space (needs %1$d MB, %2$d MB free)</string>
+    <string name="mods_recusa_tipo">not a mod (.jar) or a mod pack (.zip)</string>
+    <string name="mods_recusa_vazio">no mods found in the pack</string>
+    <string name="mods_remover_confirmar">Remove all mods and their data (%s)?</string>
+    <string name="msg_mods_removidos">Mods removed.</string>
 </resources>

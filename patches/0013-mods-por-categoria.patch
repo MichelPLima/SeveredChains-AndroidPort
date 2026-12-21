@@ -1,0 +1,583 @@
+From c5bca9cba9efe4fdc2c220e1ede2488ffe9bf1c9 Mon Sep 17 00:00:00 2001
+From: MichelPLima <109321208+MichelPLima@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 19:58:06 -0300
+Subject: [PATCH 13/13] Mods: tela agrupada por categoria e nomes do pacote HD
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- ModCategories: categoria de cada mod em lod_core/mod_categories.txt
+  (turn_order e os 58 mods do pacote "Legend of Dragoon HD"), com
+  mods/categories.txt opcional (mod_id=categoria) para mods novos.
+  Categorias: cenários HD, personagens HD, efeitos de batalha, efeitos
+  nos mapas e no mapa-múndi, interface e vídeos, outros.
+- ModsScreen: mods obrigatórios no topo; os opcionais ficam em grupos
+  recolhidos, com "x/y" ativos e uma caixa que marca ou desmarca o grupo
+  inteiro. Clique no nome ou Select/V expande; H mostra a descrição do
+  mod quando existe.
+- lang/pacotehd.pt_BR.lang: nomes curtos e descrições em português dos
+  58 mods do pacote HD (os 7 que usam OpenGL direto avisam na descrição).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ lang/pacotehd.pt_BR.lang                      | 128 +++++++++++++++
+ .../game/inventory/screens/ModsScreen.java    | 155 ++++++++++++++++--
+ .../legend/game/modding/ModCategories.java    |  87 ++++++++++
+ src/main/resources/lod_core/lang/en.lang      |   7 +
+ .../resources/lod_core/mod_categories.txt     |  74 +++++++++
+ 5 files changed, 441 insertions(+), 10 deletions(-)
+ create mode 100644 lang/pacotehd.pt_BR.lang
+ create mode 100644 src/main/java/legend/game/modding/ModCategories.java
+ create mode 100644 src/main/resources/lod_core/mod_categories.txt
+
+diff --git a/lang/pacotehd.pt_BR.lang b/lang/pacotehd.pt_BR.lang
+new file mode 100644
+index 000000000..5c648f669
+--- /dev/null
++++ b/lang/pacotehd.pt_BR.lang
+@@ -0,0 +1,128 @@
++# Nomes e descrições em português dos mods do pacote "Legend of Dragoon HD" (Severed Chains 3.0.0-1816).
++# As categorias ficam em src/main/resources/lod_core/mod_categories.txt. A descrição aparece com a tecla Ajuda.
++
++# Cenários em HD
++disc1_scenery.name=Disco 1 (4K)
++disc1_scenery.description=Cenários das áreas do disco 1\nem 4K (pasta Disc1-4K).
++later_scenery.name=Discos 2 a 4 (4K)
++later_scenery.description=Cenários das áreas dos discos\n2 a 4 em 4K (pasta Discs2-4-4K).
++donau_city.name=Donau (4K)
++donau_city.description=Cenários de Donau em 4K.
++endiness_scenery.name=Mapa-múndi de Endiness
++endiness_scenery.description=Relevo e paisagem do mapa-múndi\nem alta resolução. Usa OpenGL direto.
++field_props.name=Objetos dos mapas (2K)
++field_props.description=Baús, portas e outros objetos\ndos mapas em 2K.
++fletz_canal_bridge.name=Ponte do canal de Fletz (4K)
++fletz_canal_bridge.description=Cenário da ponte do canal\nde Fletz em 4K.
++fletz_city.name=Fletz e Castelo Dúplice (4K)
++fletz_city.description=Cenários da cidade de Fletz\ne do Castelo Dúplice em 4K.
++fletz_crystal_shop.name=Loja de cristais de Fletz (4K)
++fletz_crystal_shop.description=Cenário da loja de cristais\nde Fletz em 4K.
++fletz_entrance.name=Entrada de Fletz (4K)
++fletz_entrance.description=Cenário da entrada de Fletz em 4K.
++seles_overlook.name=Mirante de Seles (4K)
++seles_overlook.description=Cenário do mirante de Seles em 4K.
++seles_parents.name=Casa dos pais do Dart (4K)
++seles_parents.description=Cenários da casa dos pais do Dart\ne do close-up em Seles, em 4K.
++seles_village.name=Vila de Seles (4K)
++seles_village.description=Cenário da vila de Seles em 4K.
++dart_cart.name=Carrinho de mina
++dart_cart.description=Carrinho de mina do Dart\nem alta resolução.
++
++# Personagens em HD
++disc1_npcs.name=NPCs do disco 1 (2K)
++disc1_npcs.description=Texturas dos NPCs do disco 1 em 2K.
++later_npcs.name=NPCs dos discos 2 a 4 (2K)
++later_npcs.description=Texturas dos NPCs dos discos\n2 a 4 em 2K. O maior mod do pacote\n(1,1 GB).
++donau_residents.name=Moradores de Donau (2K)
++donau_residents.description=Texturas dos moradores de Donau em 2K.
++fletz_residents.name=Moradores de Fletz (2K)
++fletz_residents.description=Texturas dos moradores de Fletz em 2K.
++seles_dart_model.name=Dart em HD
++seles_dart_model.description=Modelo do Dart em HD nos mapas\ne no mapa-múndi.
++party_field.name=Grupo em HD
++party_field.description=Modelos dos personagens do grupo\nem HD nos mapas.
++seles_dart.name=Dart em Seles (2K)
++seles_dart.description=Textura do Dart nas cenas\nde Seles em 2K.
++seles_residents.name=Moradores de Seles (2K)
++seles_residents.description=Texturas dos moradores de Seles\ne do Dart em 2K.
++
++# Efeitos de batalha
++addition_fx.name=Adicionais
++addition_fx.description=Visual dos Adicionais (os quadrados\ne a mira) em alta resolução.
++seraphim_arenas.name=Arenas em HD
++seraphim_arenas.description=Céus e chão das arenas de batalha\nem HD. Usa OpenGL direto.
++battle_actors.name=Personagens e inimigos
++battle_actors.description=Texturas dos personagens\ne inimigos na batalha.
++boss_fx.name=Chefes
++boss_fx.description=Efeitos visuais nos chefes.
++combat_contact.name=Impacto e sombras
++combat_contact.description=Impacto das armas, escudos\ne sombras na batalha.
++ray_fx.name=Luzes do combate
++ray_fx.description=Raios e feixes de luz na batalha.
++spell_light.name=Luz das magias
++spell_light.description=Iluminação dos personagens\nao lançar magias.
++summon_fx.name=Invocações Dragoon
++summon_fx.description=Invocações das magias Dragoon\nem alta resolução.
++transform_fx.name=Transformação Dragoon
++transform_fx.description=Efeito da transformação em Dragoon.
++arc_light.name=Gelo e luz em arco
++arc_light.description=Efeitos de gelo e luz em arco\nna batalha.
++magic_fx.name=Magias
++magic_fx.description=Efeitos das magias com\nfiltro suavizado.
++particle_alpha.name=Transparência das partículas
++particle_alpha.description=Transparência suave nas partículas\ndos efeitos de batalha.
++particle_fx.name=Partículas
++particle_fx.description=Partículas dos efeitos de batalha\nem alta resolução.
++trail_fx.name=Rastros
++trail_fx.description=Rastros dos golpes e magias.
++bitmap_fx.name=Imagens dos efeitos
++bitmap_fx.description=Imagens dos efeitos de batalha\ncom filtro suavizado.
++morph_fx.name=Metamorfoses
++morph_fx.description=Efeitos de metamorfose na batalha.
++screen_fx.name=Efeitos de tela
++screen_fx.description=Efeitos de tela cheia na batalha,\ncomo dissolver.
++
++# Efeitos nos mapas e no mapa-múndi
++atmosphere_fx.name=Atmosfera
++atmosphere_fx.description=Fumaça, neve e névoa nos mapas.
++fire_fx.name=Fogo
++fire_fx.description=Chamas animadas nos mapas.
++lava_fx.name=Lava do Vulcão Villude
++lava_fx.description=Lava animada no Vulcão Villude.\nUsa OpenGL direto.
++water_fx.name=Água
++water_fx.description=Água com reflexos nos mapas.\nUsa OpenGL direto.
++weather_fx.name=Clima
++weather_fx.description=Chuva e outros efeitos de clima.
++world_fx.name=Mapa-múndi
++world_fx.description=Água e atmosfera do mapa-múndi.
++warp_fx.name=Teletransporte
++warp_fx.description=Efeitos de teletransporte\nno mapa-múndi.
++field_shadows.name=Sombras
++field_shadows.description=Sombras suaves dos personagens\nnos mapas.
++field_flow.name=Fluxo animado
++field_flow.description=Animação de cachoeiras e correntes\nnos mapas. Usa OpenGL direto.
++save_point_fx.name=Pontos de salvamento
++save_point_fx.description=Visual dos pontos de salvamento.
++transition_fx.name=Transições de tela
++transition_fx.description=Transições entre mapas e batalhas.
++
++# Interface e vídeos
++battle_hud_hd.name=Painel de batalha em HD
++battle_hud_hd.description=Painel de HP/MP e menus\nda batalha em HD.
++battle_text.name=Textos da batalha
++battle_text.description=Números de dano e textos\nda batalha em alta resolução.
++hd_dialogue.name=Diálogos em HD
++hd_dialogue.description=Caixas de diálogo e letras\nem alta resolução.
++hd_markers.name=Marcadores em HD
++hd_markers.description=Marcadores de portas e saídas\nem HD.
++hd_menus.name=Menus em HD
++hd_menus.description=Menus, ícones de itens e\nretratos em HD.
++legacy_ui.name=Capítulos, Game Over e créditos
++legacy_ui.description=Telas de capítulo, Game Over e\ncréditos em HD (em inglês).
++menu_details.name=Detalhes dos menus
++menu_details.description=Retratos, fogo na tela inicial\ne detalhes dos menus. Usa OpenGL direto.
++title_background_4k.name=Fundo da tela inicial (4K)
++title_background_4k.description=Imagem de fundo da tela\ninicial em 4K.
++iki_cinema.name=Cinema
++iki_cinema.description=Melhora a imagem dos vídeos.\nSó funciona no PC (OpenGL).
+diff --git a/src/main/java/legend/game/inventory/screens/ModsScreen.java b/src/main/java/legend/game/inventory/screens/ModsScreen.java
+index a9ff07957..6cd2d5065 100644
+--- a/src/main/java/legend/game/inventory/screens/ModsScreen.java
++++ b/src/main/java/legend/game/inventory/screens/ModsScreen.java
+@@ -7,17 +7,21 @@ import legend.game.i18n.I18n;
+ import legend.game.inventory.screens.controls.Background;
+ import legend.game.inventory.screens.controls.Checkbox;
+ import legend.game.inventory.screens.controls.Label;
++import legend.game.modding.ModCategories;
+ 
++import java.util.ArrayList;
+ import java.util.Comparator;
+ import java.util.HashMap;
+ import java.util.List;
+ import java.util.Map;
+ import java.util.Set;
++import java.util.TreeMap;
+ 
+ import static legend.core.GameEngine.MODS;
+ import static legend.game.sound.Audio.playMenuSound;
+ import static legend.game.FullScreenEffects.startFadeEffect;
+ import static legend.game.Menus.deallocateRenderables;
++import static legend.game.modding.coremod.CoreMod.INPUT_ACTION_MENU_ADVANCED;
+ import static legend.game.modding.coremod.CoreMod.INPUT_ACTION_MENU_BACK;
+ import static legend.game.modding.coremod.CoreMod.INPUT_ACTION_MENU_HELP;
+ 
+@@ -26,6 +30,9 @@ public class ModsScreen extends VerticalLayoutScreen {
+ 
+   private final Map<Control, Label> helpLabels = new HashMap<>();
+   private final Map<Control, TextComponent> helpText = new HashMap<>();
++  /** Category rows, and the rows of the mods in each category, for expanding/collapsing */
++  private final Map<Control, ModGroup> groupRows = new HashMap<>();
++  private int rowCount;
+ 
+   public ModsScreen(final Set<String> enabledMods, final Runnable unload) {
+     deallocateRenderables(0xff);
+@@ -38,17 +45,15 @@ public class ModsScreen extends VerticalLayoutScreen {
+     // Sort mods by their translated names
+     final List<String> modIds = MODS.getAllModIds().stream().sorted(Comparator.comparing(o -> I18n.translate(o + ".name"))).toList();
+ 
++    // Optional mods are grouped by category; a category row turns its whole group on or off and expands to show it
++    final Map<String, String> categories = ModCategories.load();
++    final Map<String, List<String>> groups = new TreeMap<>(Comparator.comparingInt(ModCategories::order).thenComparing(Comparator.naturalOrder()));
++
+     for(final String modId : modIds) {
+       if(!MODS.getRequiredModIds().contains(modId)) {
+-        final Checkbox checkbox = new Checkbox();
+-        checkbox.setChecked(enabledMods.contains(modId));
+-        checkbox.setHorizontalAlign(HorizontalAlign.RIGHT);
+-
+-        checkbox.onChecked(() -> enabledMods.add(modId));
+-        checkbox.onUnchecked(() -> enabledMods.remove(modId));
+-        this.addRow(new I18nText(modId + ".name"), checkbox);
++        groups.computeIfAbsent(categories.getOrDefault(modId, ModCategories.OTHER), key -> new ArrayList<>()).add(modId);
+       } else {
+-        final Label label = this.addRow(new I18nText(modId + ".name"), null);
++        final Label label = this.addCountedRow(new I18nText(modId + ".name"), null);
+ 
+         final TextComponent required = new I18nText("lod_core.ui.mods.required");
+         final Label help = label.addControl(new Label(new I18nText("lod_core.ui.mods.tooltip")));
+@@ -60,11 +65,15 @@ public class ModsScreen extends VerticalLayoutScreen {
+       }
+     }
+ 
++    for(final Map.Entry<String, List<String>> group : groups.entrySet()) {
++      this.addGroup(group.getKey(), group.getValue(), enabledMods);
++    }
++
+     if(!MODS.getFailedToLoad().isEmpty()) {
+       for(final var entry : MODS.getFailedToLoad().entrySet()) {
+         final Label label = new Label(new I18nText("lod_core.ui.mods.error", entry.getValue()));
+         label.getFontOptions().horizontalAlign(HorizontalAlign.RIGHT);
+-        this.addRow(new RawText(entry.getKey()), label).getFontOptions().colour(0.30f, 0.0f, 0.0f).shadowColour(TextColour.LIGHT_BROWN);
++        this.addCountedRow(new RawText(entry.getKey()), label).getFontOptions().colour(0.30f, 0.0f, 0.0f).shadowColour(TextColour.LIGHT_BROWN);
+       }
+     }
+ 
+@@ -72,11 +81,12 @@ public class ModsScreen extends VerticalLayoutScreen {
+       for(final var entry : MODS.getWrongVersions().entrySet()) {
+         final Label label = new Label(new I18nText("lod_core.ui.mods.wrong_version", entry.getValue()));
+         label.getFontOptions().horizontalAlign(HorizontalAlign.RIGHT);
+-        this.addRow(new RawText(entry.getKey()), label).getFontOptions().colour(0.30f, 0.0f, 0.0f).shadowColour(TextColour.LIGHT_BROWN);
++        this.addCountedRow(new RawText(entry.getKey()), label).getFontOptions().colour(0.30f, 0.0f, 0.0f).shadowColour(TextColour.LIGHT_BROWN);
+       }
+     }
+ 
+     this.addHotkey(new I18nText("lod_core.ui.mods.help"), INPUT_ACTION_MENU_HELP, this::help);
++    this.addHotkey(new I18nText("lod_core.ui.mods.expand"), INPUT_ACTION_MENU_ADVANCED, this::toggleGroup);
+     this.addHotkey(new I18nText("lod_core.ui.mods.back"), INPUT_ACTION_MENU_BACK, this::back);
+   }
+ 
+@@ -89,6 +99,131 @@ public class ModsScreen extends VerticalLayoutScreen {
+     }
+   }
+ 
++  private <T extends Control> Label addCountedRow(final TextComponent name, final T control) {
++    this.rowCount++;
++    return this.addRow(name, control);
++  }
++
++  private void addGroup(final String category, final List<String> modIds, final Set<String> enabledMods) {
++    final ModGroup group = new ModGroup(I18n.translate("lod_core.ui.mods.category." + category));
++    group.checkbox.setHorizontalAlign(HorizontalAlign.RIGHT);
++    group.header = this.addCountedRow(RawText.BLANK, group.checkbox);
++    group.header.onMouseClick((x, y, button, mods) -> {
++      playMenuSound(1);
++      group.toggleExpanded();
++      return InputPropagation.HANDLED;
++    });
++    this.groupRows.put(group.header, group);
++
++    for(final String modId : modIds) {
++      final Checkbox checkbox = new Checkbox();
++      checkbox.setChecked(enabledMods.contains(modId));
++      checkbox.setHorizontalAlign(HorizontalAlign.RIGHT);
++
++      checkbox.onToggled(checked -> {
++        if(checked) {
++          enabledMods.add(modId);
++        } else {
++          enabledMods.remove(modId);
++        }
++
++        if(!group.updating) {
++          group.updating = true;
++          group.checkbox.setChecked(group.allChecked());
++          group.updating = false;
++        }
++
++        group.refresh();
++      });
++
++      final int rowIndex = this.rowCount;
++      final Label label = this.addCountedRow(new RawText("   " + I18n.translate(modId + ".name")), checkbox);
++      group.checkboxes.add(checkbox);
++      group.rows.add(rowIndex);
++      this.setRowVisible(rowIndex, false);
++
++      // Optional longer description, shown with the help hotkey
++      final String descriptionKey = modId + ".description";
++      if(!descriptionKey.equals(I18n.translate(descriptionKey))) {
++        this.helpLabels.put(label, label);
++        this.helpText.put(label, new I18nText(descriptionKey));
++      }
++    }
++
++    group.updating = true;
++    group.checkbox.setChecked(group.allChecked());
++    group.updating = false;
++
++    group.checkbox.onToggled(checked -> {
++      if(group.updating) {
++        return;
++      }
++
++      group.updating = true;
++      for(final Checkbox checkbox : group.checkboxes) {
++        checkbox.setChecked(checked);
++      }
++      group.updating = false;
++      group.refresh();
++    });
++
++    group.refresh();
++  }
++
++  private void toggleGroup() {
++    final ModGroup group = this.groupRows.get(this.getHighlightedRow());
++
++    if(group != null) {
++      playMenuSound(1);
++      group.toggleExpanded();
++    }
++  }
++
++  private final class ModGroup {
++    private final String name;
++    private final Checkbox checkbox = new Checkbox();
++    private final List<Checkbox> checkboxes = new ArrayList<>();
++    private final List<Integer> rows = new ArrayList<>();
++    private Label header;
++    private boolean expanded;
++    private boolean updating;
++
++    private ModGroup(final String name) {
++      this.name = name;
++    }
++
++    private boolean allChecked() {
++      for(final Checkbox checkbox : this.checkboxes) {
++        if(!checkbox.isChecked()) {
++          return false;
++        }
++      }
++
++      return true;
++    }
++
++    private void toggleExpanded() {
++      this.expanded = !this.expanded;
++
++      for(final int row : this.rows) {
++        ModsScreen.this.setRowVisible(row, this.expanded);
++      }
++
++      this.refresh();
++    }
++
++    private void refresh() {
++      int checked = 0;
++      for(final Checkbox checkbox : this.checkboxes) {
++        if(checkbox.isChecked()) {
++          checked++;
++        }
++      }
++
++      this.header.setText(new RawText((this.expanded ? "- " : "+ ") + this.name + "  " + checked + '/' + this.checkboxes.size()));
++    }
++  }
++
+   private void back() {
+     playMenuSound(3);
+     this.unload.run();
+diff --git a/src/main/java/legend/game/modding/ModCategories.java b/src/main/java/legend/game/modding/ModCategories.java
+new file mode 100644
+index 000000000..fe06e92eb
+--- /dev/null
++++ b/src/main/java/legend/game/modding/ModCategories.java
+@@ -0,0 +1,87 @@
++package legend.game.modding;
++
++import org.apache.logging.log4j.LogManager;
++import org.apache.logging.log4j.Logger;
++
++import java.io.BufferedReader;
++import java.io.IOException;
++import java.io.InputStream;
++import java.io.InputStreamReader;
++import java.io.Reader;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.HashMap;
++import java.util.List;
++import java.util.Map;
++
++/**
++ * Groups mods by category on the mods screen. Mods don't declare a category, so the categories of known mods come from
++ * a catalogue in the game jar (lod_core/mod_categories.txt). A mods/categories.txt file next to the mods adds to it or
++ * overrides it. Lines are {@code mod_id=category}; {@code #} starts a comment. Category names are the lang keys
++ * {@code lod_core.ui.mods.category.<category>}.
++ */
++public final class ModCategories {
++  private static final Logger LOGGER = LogManager.getFormatterLogger(ModCategories.class);
++
++  public static final String OTHER = "other";
++
++  /** Display order on the mods screen; unknown categories go before "other" */
++  public static final List<String> ORDER = List.of("scenery", "characters", "battle", "field", "interface", OTHER);
++
++  private ModCategories() { }
++
++  public static Map<String, String> load() {
++    final Map<String, String> categories = new HashMap<>();
++
++    try(final InputStream stream = ModCategories.class.getClassLoader().getResourceAsStream("lod_core/mod_categories.txt")) {
++      if(stream != null) {
++        read(new InputStreamReader(stream, StandardCharsets.UTF_8), categories);
++      }
++    } catch(final IOException e) {
++      LOGGER.warn("Failed to read the built-in mod categories", e);
++    }
++
++    final Path user = Path.of("mods", "categories.txt");
++
++    if(Files.isRegularFile(user)) {
++      try(final Reader reader = Files.newBufferedReader(user, StandardCharsets.UTF_8)) {
++        read(reader, categories);
++      } catch(final IOException e) {
++        LOGGER.warn("Failed to read %s", user, e);
++      }
++    }
++
++    return categories;
++  }
++
++  public static int order(final String category) {
++    final int index = ORDER.indexOf(category);
++    return index != -1 ? index : ORDER.size() - 1;
++  }
++
++  private static void read(final Reader source, final Map<String, String> categories) throws IOException {
++    try(final BufferedReader reader = new BufferedReader(source)) {
++      String line;
++
++      while((line = reader.readLine()) != null) {
++        final int comment = line.indexOf('#');
++
++        if(comment != -1) {
++          line = line.substring(0, comment);
++        }
++
++        final int equals = line.indexOf('=');
++
++        if(equals > 0) {
++          final String modId = line.substring(0, equals).trim();
++          final String category = line.substring(equals + 1).trim();
++
++          if(!modId.isEmpty() && !category.isEmpty()) {
++            categories.put(modId, category);
++          }
++        }
++      }
++    }
++  }
++}
+diff --git a/src/main/resources/lod_core/lang/en.lang b/src/main/resources/lod_core/lang/en.lang
+index 0989443f5..dc00f0433 100644
+--- a/src/main/resources/lod_core/lang/en.lang
++++ b/src/main/resources/lod_core/lang/en.lang
+@@ -100,6 +100,13 @@ lod_core.ui.mods.error=Crashed: %s
+ lod_core.ui.mods.wrong_version=Wrong version: %s
+ lod_core.ui.mods.help=Help
+ lod_core.ui.mods.back=Back
++lod_core.ui.mods.expand=Expand/Collapse
++lod_core.ui.mods.category.scenery=HD scenery
++lod_core.ui.mods.category.characters=HD characters
++lod_core.ui.mods.category.battle=Battle effects
++lod_core.ui.mods.category.field=Field and world map effects
++lod_core.ui.mods.category.interface=Interface and videos
++lod_core.ui.mods.category.other=Other
+ 
+ lod_core.ui.options_presets.list=Select a Preset
+ lod_core.ui.options_presets.edit=Edit Selected
+diff --git a/src/main/resources/lod_core/mod_categories.txt b/src/main/resources/lod_core/mod_categories.txt
+new file mode 100644
+index 000000000..dfef89bd2
+--- /dev/null
++++ b/src/main/resources/lod_core/mod_categories.txt
+@@ -0,0 +1,74 @@
++# Categories for the mods screen (see legend.game.modding.ModCategories): mod_id=category
++# Categories: scenery, characters, battle, field, interface. Unlisted mods go to "other".
++# A mods/categories.txt file next to the mods adds to or overrides this list.
++
++# Severed Chains
++turn_order=interface
++
++# Legend of Dragoon HD pack (Severed Chains 3.0.0-1816): area and scenery textures
++disc1_scenery=scenery
++later_scenery=scenery
++donau_city=scenery
++endiness_scenery=scenery
++field_props=scenery
++fletz_canal_bridge=scenery
++fletz_city=scenery
++fletz_crystal_shop=scenery
++fletz_entrance=scenery
++seles_overlook=scenery
++seles_parents=scenery
++seles_village=scenery
++dart_cart=scenery
++
++# Legend of Dragoon HD pack: character and NPC textures/models outside battle
++disc1_npcs=characters
++later_npcs=characters
++donau_residents=characters
++fletz_residents=characters
++seles_dart_model=characters
++party_field=characters
++seles_dart=characters
++seles_residents=characters
++
++# Legend of Dragoon HD pack: battle visuals
++addition_fx=battle
++seraphim_arenas=battle
++battle_actors=battle
++boss_fx=battle
++combat_contact=battle
++ray_fx=battle
++spell_light=battle
++summon_fx=battle
++transform_fx=battle
++arc_light=battle
++magic_fx=battle
++particle_alpha=battle
++particle_fx=battle
++trail_fx=battle
++bitmap_fx=battle
++morph_fx=battle
++screen_fx=battle
++
++# Legend of Dragoon HD pack: effects on fields and the world map
++atmosphere_fx=field
++fire_fx=field
++lava_fx=field
++water_fx=field
++weather_fx=field
++world_fx=field
++warp_fx=field
++field_shadows=field
++field_flow=field
++save_point_fx=field
++transition_fx=field
++
++# Legend of Dragoon HD pack: menus, text, HUD and videos
++battle_hud_hd=interface
++battle_text=interface
++hd_dialogue=interface
++hd_markers=interface
++hd_menus=interface
++legacy_ui=interface
++menu_details=interface
++title_background_4k=interface
++iki_cinema=interface
+-- 
+2.56.1.windows.2
+
