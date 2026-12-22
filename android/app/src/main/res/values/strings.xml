@@ -8,10 +8,9 @@
     <string name="idioma">Language</string>
     <string name="discos_titulo">DISCS</string>
     <string name="discos_contagem">%1$d of %2$d</string>
-    <string name="importar_discos">Import discs</string>
     <string name="jogar">Play</string>
     <string name="msg_sessao_com_erro">The last game session closed with an error. Tap Save log and send the file for analysis.</string>
-    <string name="msg_importar">Tap Import discs and choose the .bin files of the 4 discs of the US version. You can select several at once; the originals are not changed.</string>
+    <string name="msg_importar">Open Discs and choose the .bin files of the 4 discs of the US version. You can select several at once; the originals are not changed.</string>
     <string name="msg_primeira_extracao">All set. The first time, the game extracts the files from the discs before the title screen (this may take a few minutes).</string>
     <string name="msg_pronto">All set. Enjoy the game!</string>
     <string name="msg_conferindo">Checking %s…</string>
@@ -136,9 +135,6 @@
     <!-- Mods -->
     <string name="importar_mods">Import mods</string>
     <string name="remover_mods">Remove mods</string>
-    <string name="mods_nenhum">Mods: none</string>
-    <string name="mods_resumo">Mods: %1$d (%2$s)</string>
-    <string name="mods_resumo_incompativeis">Mods: %1$d (%2$s) · %3$d incompatible with Android</string>
     <string name="msg_importando_mods">Importing %1$s… %2$d%% (%3$s)</string>
     <string name="msg_mods_importados">Installed: %1$d mod(s) and %2$d data file(s).</string>
     <string name="msg_mods_incompativeis">Set aside because they use PC OpenGL (they don\'t work on Android): %s.</string>
@@ -148,4 +144,44 @@
     <string name="mods_recusa_vazio">no mods found in the pack</string>
     <string name="mods_remover_confirmar">Remove all mods and their data (%s)?</string>
     <string name="msg_mods_removidos">Mods removed.</string>
+
+    <!-- Launcher em seções (menu à esquerda, janela à direita) -->
+    <string name="menu_discos">Discs</string>
+    <string name="menu_mods">Mods</string>
+    <string name="menu_atualizacoes">Updates</string>
+    <string name="menu_ajustes">Settings</string>
+    <string name="titulo_resumo">SUMMARY</string>
+    <string name="titulo_mods">MODS</string>
+    <string name="titulo_atualizacoes">UPDATES</string>
+    <string name="titulo_ajustes">SETTINGS</string>
+    <string name="resumo_mods">Mods</string>
+    <string name="resumo_versao">Version</string>
+    <string name="resumo_mods_valor">%d installed</string>
+    <string name="resumo_mods_nenhum">none</string>
+    <string name="resumo_versao_valor">%1$s · %2$s channel</string>
+    <string name="rodape_versao">v%1$s · %2$s channel</string>
+    <string name="discos_dica">Choose a disc to replace or delete its copy. The original files are not changed.</string>
+    <string name="importar_varios">Import several discs</string>
+    <string name="disco_trocar">Replace disc %d…</string>
+    <string name="disco_apagar">Delete disc %d</string>
+    <string name="disco_apagar_confirmar">Delete the copy of disc %d? The original file is not changed, but the game only starts with all 4 discs.</string>
+    <string name="msg_disco_apagado">Disc %d deleted.</string>
+    <string name="substituir_um">Disc %s was already imported. Replace it with the chosen file?</string>
+    <string name="substituir_varios">Discs %s were already imported. Replace them with the chosen files?</string>
+    <string name="substituir_extracao">After the change, the game extracts the disc files again the next time it starts (a few minutes).</string>
+    <string name="substituir_sim">Replace</string>
+    <string name="substituir_nao">Keep the current ones</string>
+    <string name="conjuncao_e">and</string>
+    <string name="recusa_outro_numero">it is disc %1$d, not disc %2$d</string>
+    <string name="msg_reextrair">The discs changed: next time, the game extracts the disc files again before the title screen (a few minutes).</string>
+    <string name="mods_nenhum_painel">No mods installed. Import a mod (.jar) or a whole pack (.zip, such as Legend of Dragoon HD).</string>
+    <string name="mods_instalados">%1$d mods installed · %2$s</string>
+    <string name="mods_calculando">calculating space…</string>
+    <string name="mods_separados">Set aside because they use PC OpenGL (they don\'t work on Android): %s.</string>
+    <string name="mods_dados">Imported data:</string>
+    <string name="atualizacao_novidades">What\'s new in %s</string>
+    <string name="ajuste_idioma_desc">Language of the app screens (now: %s). The game language is in the game\'s own options.</string>
+    <string name="ajuste_log_desc">Saves the app and game log to a file, to send when something goes wrong.</string>
+    <string name="ajuste_diag_desc">Java, screen and library tests, and the OpenGL ES diagnostics.</string>
+    <string name="ajuste_creditos_desc">Projects used, translation and licenses.</string>
 </resources>

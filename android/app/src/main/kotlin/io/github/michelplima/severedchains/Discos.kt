@@ -19,9 +19,14 @@ import java.io.InputStream
  */
 object Discos {
     const val PEDIDO = 4202
+    /** Trocar um disco só: PEDIDO_UM + índice do disco (0 a 3) */
+    const val PEDIDO_UM = 4210
 
     /** Unpacker.DISK_IDS: discos 1 a 4 da versão americana (NTSC-U), a única que o jogo aceita */
     val IDS = listOf("SCUS94491", "SCUS94584", "SCUS94585", "SCUS94586")
+
+    /** Um arquivo escolhido no seletor, já conferido: [indice] do disco ou o [motivo] da recusa. */
+    class Escolhido(val uri: Uri, val nome: String, val tamanho: Long, val indice: Int?, val motivo: String?)
 
     /** Avisos da importação para a tela (chamados na thread da importação). */
     interface Andamento {
@@ -51,7 +56,30 @@ object Discos {
     fun tamanho(ctx: Context, indice: Int): Long = arquivo(ctx, indice).let { if(it.isFile) it.length() else -1 }
 
     /** O jogo já extraiu os arquivos dos discos (Unpacker grava files/version no fim). */
-    fun extraidos(ctx: Context): Boolean = File(Jvm.pastaDoJogo(ctx), "files/version").isFile
+    fun extraidos(ctx: Context): Boolean = marcaDaExtracao(ctx).isFile
+
+    private fun marcaDaExtracao(ctx: Context) = File(Jvm.pastaDoJogo(ctx), "files/version")
+
+    /**
+     * Faz o jogo extrair os discos de novo na próxima abertura. O Unpacker só refaz a extração quando files/version
+     * não bate com a versão dele: sem isso, um disco trocado (ex.: pelo traduzido) continuaria com os arquivos antigos.
+     */
+    fun invalidarExtracao(ctx: Context) {
+        if(marcaDaExtracao(ctx).delete()) Logs.escrever(ctx, "Discos mudaram: extração marcada para refazer")
+    }
+
+    /** Nome do arquivo de onde a cópia do disco veio (ex.: "LoD Disc 1 (PT-BR).bin"), se o app gravou. */
+    fun origem(ctx: Context, indice: Int): String? = arquivoOrigem(ctx, indice).takeIf { it.isFile }?.readText()?.trim()?.ifEmpty { null }
+
+    private fun arquivoOrigem(ctx: Context, indice: Int) = File(pasta(ctx), "disco${indice + 1}.origem")
+
+    /** Apaga a cópia do disco (o original não é tocado). */
+    fun apagar(ctx: Context, indice: Int) {
+        arquivo(ctx, indice).delete()
+        arquivoOrigem(ctx, indice).delete()
+        invalidarExtracao(ctx)
+        Logs.escrever(ctx, "Disco ${indice + 1} apagado")
+    }
 
     /** "SCUS94491" -> "SCUS-94491", como na lombada */
     fun codigo(indice: Int): String = IDS[indice].let { it.substring(0, 4) + "-" + it.substring(4) }
@@ -69,27 +97,83 @@ object Discos {
         activity.startActivityForResult(intent, PEDIDO)
     }
 
+    /** Seletor para um disco só ([indice]), que substitui a cópia atual. */
+    fun pedirUm(activity: Activity, indice: Int) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+        }
+        activity.startActivityForResult(intent, PEDIDO_UM + indice)
+    }
+
     /** Arquivos escolhidos no seletor (um ou vários); vazio se não for o nosso pedido ou se cancelou. */
     fun escolhidos(requestCode: Int, resultCode: Int, data: Intent?): List<Uri> {
         if(requestCode != PEDIDO || resultCode != Activity.RESULT_OK || data == null) return emptyList()
+        return uris(data)
+    }
+
+    /** Pedido de troca de um disco: o índice do disco e o arquivo escolhido, ou null. */
+    fun escolhidoUm(requestCode: Int, resultCode: Int, data: Intent?): Pair<Int, Uri>? {
+        if(requestCode !in PEDIDO_UM until PEDIDO_UM + IDS.size || resultCode != Activity.RESULT_OK || data == null) return null
+        return uris(data).firstOrNull()?.let { (requestCode - PEDIDO_UM) to it }
+    }
+
+    private fun uris(data: Intent): List<Uri> {
         val clip = data.clipData
         if(clip != null) return (0 until clip.itemCount).map { clip.getItemAt(it).uri }
         return listOfNotNull(data.data)
     }
 
-    /** Confere e copia cada arquivo, avisando [andamento]. Roda fora da thread principal. */
-    fun importar(ctx: Context, uris: List<Uri>, andamento: Andamento) {
-        pasta(ctx).mkdirs()
+    /** Lê o começo de cada arquivo e diz qual disco é (ou por que não serve). Rápido; roda fora da thread principal. */
+    fun conferir(ctx: Context, uris: List<Uri>, andamento: Andamento): List<Escolhido> {
         Logs.escrever(ctx, "==== Importar discos: ${uris.size} arquivo(s) ====")
-        for(uri in uris) {
+        return uris.map { uri ->
             val (nome, tamanho) = info(ctx, uri)
+            andamento.conferindo(nome)
             try {
-                ctx.contentResolver.openInputStream(uri)?.use { importarUm(ctx, it, nome, tamanho, andamento) }
-                    ?: recusar(ctx, andamento, nome, ctx.getString(R.string.recusa_seletor))
+                val cabecalho = ByteArray(CABECALHO)
+                val lidos = ctx.contentResolver.openInputStream(uri)?.use { lerAte(it, cabecalho) }
+                if(lidos == null) {
+                    Escolhido(uri, nome, tamanho, null, ctx.getString(R.string.recusa_seletor))
+                } else {
+                    when(val r = identificar(ctx, cabecalho, lidos)) {
+                        is Int -> Escolhido(uri, nome, tamanho, r, null)
+                        else -> Escolhido(uri, nome, tamanho, null, r.toString())
+                    }
+                }
             } catch(e: Exception) {
-                recusar(ctx, andamento, nome, ctx.getString(R.string.recusa_leitura, (e.message ?: e).toString()))
+                Escolhido(uri, nome, tamanho, null, ctx.getString(R.string.recusa_leitura, (e.message ?: e).toString()))
             }
         }
+    }
+
+    /**
+     * Copia os discos conferidos. Um disco que já existe só é trocado se estiver em [substituir]; senão fica o atual.
+     * Se algum disco mudou depois da extração, o jogo extrai de novo na próxima abertura. Roda fora da thread principal.
+     */
+    fun copiar(ctx: Context, escolhidos: List<Escolhido>, substituir: Set<Int>, andamento: Andamento) {
+        pasta(ctx).mkdirs()
+        var mudou = false
+        for(e in escolhidos) {
+            val indice = e.indice
+            if(indice == null) {
+                recusar(ctx, andamento, e.nome, e.motivo ?: "")
+                continue
+            }
+            if(arquivo(ctx, indice).isFile && indice !in substituir) {
+                Logs.escrever(ctx, "${e.nome}: disco ${indice + 1} já importado, mantido")
+                andamento.importado(indice, novo = false)
+                continue
+            }
+            try {
+                val copiou = ctx.contentResolver.openInputStream(e.uri)?.use { copiarUm(ctx, it, e.nome, e.tamanho, indice, andamento) }
+                if(copiou == null) recusar(ctx, andamento, e.nome, ctx.getString(R.string.recusa_seletor))
+                if(copiou == true) mudou = true
+            } catch(x: Exception) {
+                recusar(ctx, andamento, e.nome, ctx.getString(R.string.recusa_leitura, (x.message ?: x).toString()))
+            }
+        }
+        if(mudou) invalidarExtracao(ctx)
         Logs.escrever(ctx, resumo(ctx))
     }
 
@@ -98,35 +182,23 @@ object Discos {
         andamento.recusado(nome, motivo)
     }
 
-    private fun importarUm(ctx: Context, entrada: InputStream, nome: String, tamanho: Long, andamento: Andamento) {
-        andamento.conferindo(nome)
-        val cabecalho = ByteArray(CABECALHO)
-        val lidos = lerAte(entrada, cabecalho)
-        val indice = identificar(ctx, cabecalho, lidos)
-        if(indice !is Int) {
-            recusar(ctx, andamento, nome, indice.toString())
-            return
-        }
+    /** Copia um disco já identificado; true se a cópia foi gravada. */
+    private fun copiarUm(ctx: Context, entrada: InputStream, nome: String, tamanho: Long, indice: Int, andamento: Andamento): Boolean {
         val destino = arquivo(ctx, indice)
-        if(tamanho > 0 && destino.isFile && destino.length() == tamanho) {
-            Logs.escrever(ctx, "$nome: disco ${indice + 1} já importado (mesmo tamanho), mantido")
-            andamento.importado(indice, novo = false)
-            return
-        }
-        val livre = pasta(ctx).usableSpace + (if(destino.isFile) destino.length() else 0)
+        // A cópia nova é gravada inteira antes de apagar a antiga: precisa do espaço todo livre
+        val livre = pasta(ctx).usableSpace
         if(tamanho > 0 && livre < tamanho + MARGEM_LIVRE) {
             recusar(ctx, andamento, nome, ctx.getString(R.string.recusa_espaco, indice + 1, mb(tamanho + MARGEM_LIVRE), mb(livre)))
-            return
+            return false
         }
 
         // Cópia em .parte e troca no fim: o Unpacker nunca vê um disco pela metade
         val parte = File(destino.path + ".parte")
         val inicio = System.nanoTime()
-        var copiados = lidos.toLong()
+        var copiados = 0L
         andamento.copiando(indice, copiados, tamanho)
         try {
             parte.outputStream().use { saida ->
-                saida.write(cabecalho, 0, lidos)
                 val buf = ByteArray(1 shl 20)
                 var ultimoAviso = 0L
                 while(true) {
@@ -148,17 +220,19 @@ object Discos {
         if(tamanho > 0 && copiados != tamanho) {
             parte.delete()
             recusar(ctx, andamento, nome, ctx.getString(R.string.recusa_incompleta, copiados, tamanho))
-            return
+            return false
         }
         if(destino.exists()) destino.delete()
         if(!parte.renameTo(destino)) {
             parte.delete()
             recusar(ctx, andamento, nome, ctx.getString(R.string.recusa_gravar, destino.name))
-            return
+            return false
         }
+        arquivoOrigem(ctx, indice).writeText(nome)
         val segundos = (System.nanoTime() - inicio) / 1e9
         Logs.escrever(ctx, "$nome: disco ${indice + 1} (${IDS[indice]}) importado, ${mb(copiados)} MB em ${"%.1f".format(segundos)} s")
         andamento.importado(indice, novo = true)
+        return true
     }
 
     /** Índice do disco (0 a 3) ou o motivo da recusa (para a tela e o log). */

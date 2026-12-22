@@ -132,5 +132,19 @@ Formato: data, decisão, motivo, status. Não apagar entradas antigas: marcar co
 - Pendente: autorização/créditos do Projeto Dragoon antes de publicar; teste no Odin (memória com -Xmx2048m e texturas 4K)
 - Status: aceita, em teste
 
+## 2026-12-22: 60/120 FPS próprio, em fases (fase 1: quadros extras sem interpolação)
+- Decisão: separar o desenho da lógica dentro do RenderEngine, no nosso upstream (edcf232), sem adotar o fork Limitless-Dragoon (1 dia de vida, +12 mil linhas, base 37 commits à frente). A lógica continua no ritmo original (passos por segundo = 60 / vsyncMode); a opção "Quadros por segundo" (Original/60/120) desenha quadros extras entre os passos. Fase 1: os quadros extras redesenham o último passo (os lotes ficam guardados até o próximo passo, como no modo pausa do upstream). Fases seguintes: interpolar câmera e modelos 3D, depois efeitos e cortes de cena
+- Ritmo pelo relógio (FramePacer), não por contagem de quadros: com a tela abaixo do pedido o jogo não entra em câmera lenta. Entrada de um quadro extra fica para o próximo passo. Desligado com turbo (>1x) e em callbacks que não são o loop do jogo (FMV, Dabas). No Android, ANativeWindow_setFrameRate pede a taxa da tela
+- Motivo: pedido do Michel; o código do Limitless (AGPL) pode servir de referência, com crédito se algum trecho for aproveitado
+- Quadros extras rodam pre() (viewport e projeção de renderização) como os quadros de passo; só a lógica, o reset dos lotes e o movimento ficam restritos aos passos (sem isso a imagem tremia no Odin, 0.9.1)
+- Status: fase 1 implementada (patch 0015), testada no PC (título: 120 quadros/s e 30 passos/s estáveis); tremor da 0.9.1 corrigido na 0.9.2; falta confirmar no Odin
+
+## 2026-12-22: textos fixos do executável traduzidos na tela, pela chave do texto em inglês
+- Decisão: nomes do mapa-múndi (WmapText, lod.wmap.*) e de saves (SaveText, lod.names.*) são traduzidos só na hora de desenhar, com a chave tirada do próprio texto em inglês; sem tradução, fica o original. O que é gravado (saves, nomes de arquivo, pastas) e as comparações do jogo continuam em inglês
+- Motivo: saves antigos e troca de idioma funcionam sem migrar nada; mudança pequena nos arquivos do upstream
+- Nomes: os que aparecem nos diálogos da tradução do Projeto Dragoon seguem o texto deles (lidos dos DRGN21/22 extraídos, sem distribuir nada); os outros, tradução nossa
+- Faixa do continente: imagem própria por idioma (LocalizedGfx) desenhada num quad com outro nome, para não ser coberta pelo WarpFX do pacote HD; arte nossa com fonte OFL (Noto Serif), gerada por script
+- Status: implementado (patches 0017, 0019, 0020); falta conferir no Odin
+
 ## Em aberto
 - Shaders: conversão em runtime ou pré-conversão no build

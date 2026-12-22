@@ -1,0 +1,358 @@
+From 61d615344fbd8e664af632a5edebedd12089c1c5 Mon Sep 17 00:00:00 2001
+From: MichelPLima <109321208+MichelPLima@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 14:50:58 -0300
+Subject: [PATCH 17/18] =?UTF-8?q?Mapa-m=C3=BAndi:=20nomes=20dos=20lugares,?=
+ =?UTF-8?q?=20regi=C3=B5es,=20servi=C3=A7os=20e=20op=C3=A7=C3=B5es=20tradu?=
+ =?UTF-8?q?z=C3=ADveis?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Os textos do mapa-múndi estão no executável do jogo e o Severed Chains
+os tem fixos em inglês no Java (WmapStatics, WMap): nome do lugar e
+"Enter / Don't enter" na janela de entrada, serviços, regiões dos postos
+de barreira, rótulos no mapa e a pergunta do Coolon. A tradução dos
+discos não chega neles.
+
+WmapText procura a chave lod.wmap.<grupo>.<texto em inglês normalizado>
+e, sem tradução, usa o texto original. Comparações entre lugares seguem
+com o nome em inglês. Nomes em pt_BR conforme os diálogos da tradução do
+Projeto Dragoon quando aparecem neles (Prisão Hellena, Vulcão Villude,
+Castelo Dúplice, Vale do Colapso Gravitacional, Morada dos Gigantos...).
+A faixa com o nome do continente é imagem e não muda.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ lang/lod.pt_BR.lang                           | 57 +++++++++++++++++++
+ src/main/java/legend/game/wmap/WMap.java      | 28 ++++-----
+ src/main/java/legend/game/wmap/WmapText.java  | 45 +++++++++++++++
+ src/main/resources/lod/lang/en.lang           | 57 +++++++++++++++++++
+ .../java/legend/game/wmap/WmapTextTest.java   | 40 +++++++++++++
+ 5 files changed, 213 insertions(+), 14 deletions(-)
+ create mode 100644 src/main/java/legend/game/wmap/WmapText.java
+ create mode 100644 src/test/java/legend/game/wmap/WmapTextTest.java
+
+diff --git a/lang/lod.pt_BR.lang b/lang/lod.pt_BR.lang
+index a9e497a28..37501f561 100644
+--- a/lang/lod.pt_BR.lang
++++ b/lang/lod.pt_BR.lang
+@@ -792,3 +792,60 @@ lod.ui.dabas.next_dig_response_14=Dabas sai resmungando sobre\numa Planta Dragon
+ lod.ui.dabas.crashed=O Magnata Dabas travou :( veja o log
+ 
+ lod.chests.no_room=Não há espaço para\n%s.
++
++# Mapa-múndi (textos do executável, ver WmapText). Nomes conforme os diálogos da tradução do Projeto Dragoon quando aparecem neles
++lod.wmap.place.barrens=Ermos
++lod.wmap.place.barrier_station=Posto da\nBarreira
++lod.wmap.place.black_castle_in_kazas=Castelo Negro\nem Kazas
++lod.wmap.place.capital_vellweb=Capital\nVellweb
++lod.wmap.place.city_of_fueno=Cidade de Fueno
++lod.wmap.place.commercial_town_of_lohan=Cidade Comercial\nde Lohan
++lod.wmap.place.crystal_palace_in_deningrad=Palácio de Cristal\nem Deningrad
++lod.wmap.place.death_capital_mayfil=Capital da Morte\nMayfil
++lod.wmap.place.death_frontier=Fronteira\nda Morte
++lod.wmap.place.divine_tree=Árvore Divina
++lod.wmap.place.donau_the_flower_city=Donau, a\nCidade das Flores
++lod.wmap.place.donau_the_water_city=Donau, a\nCidade das Flores
++lod.wmap.place.evergreen_forest=Floresta\nPerene
++lod.wmap.place.forest=Floresta
++lod.wmap.place.forest_of_winglies=Floresta dos\nWinglies
++lod.wmap.place.furni_the_water_city=Furni, a\nCidade das Águas
++lod.wmap.place.hellena_prison=Prisão\nHellena
++lod.wmap.place.home_of_giganto=Morada dos\nGigantos
++lod.wmap.place.indels_castle_capital_bale=Castelo Indels\nCapital de Bale
++lod.wmap.place.kashua_glacier=Geleira Kashua
++lod.wmap.place.law_capital_zenebatos=Capital da Lei\nZenebatos
++lod.wmap.place.limestone_cave=Gruta do Calcário
++lod.wmap.place.magic_capital_aglis=Capital da Magia\nAglis
++lod.wmap.place.marshland=Pântano
++lod.wmap.place.moon_that_never_sets=Lua que\nNunca se Põe
++lod.wmap.place.mountain_of_mortal_dragon=Montanha do\nDragão Mortal
++lod.wmap.place.nest_of_dragon=Ninho do\nDragão
++lod.wmap.place.outland_village_rouge=Vilarejo Remoto\nRouge
++lod.wmap.place.prairie=Pradaria
++lod.wmap.place.prison_island=Ilha Prisão
++lod.wmap.place.seles=Seles
++lod.wmap.place.shrine_of_shirley=Santuário\nde Shirley
++lod.wmap.place.snowfield=Campo Nevado
++lod.wmap.place.spring_breath_town_ulara=Ulara, Cidade do\nSopro da Primavera
++lod.wmap.place.town_of_hoax=Cidade de\nHoax
++lod.wmap.place.tragic_village_of_neet=Vilarejo Trágico\nde Neet
++lod.wmap.place.twin_castle_in_fletz=Castelo Dúplice\nem Fletz
++lod.wmap.place.undersea_cavern=Caverna Submarina
++lod.wmap.place.valley_of_corrupted_gravity=Vale do Colapso\nGravitacional
++lod.wmap.place.village_of_lidiera=Vilarejo de\nLidiera
++lod.wmap.place.volcano_villude=Vulcão\nVillude
++lod.wmap.region.south_of_serdio=Sul de Serdio
++lod.wmap.region.north_of_serdio=Norte de Serdio
++lod.wmap.region.tiberoa=Tiberoa
++lod.wmap.service.save_point=Salvamento
++lod.wmap.service.hotel=Estalagem
++lod.wmap.service.clinic=Clínica
++lod.wmap.service.weapon_shop=Loja de Armas
++lod.wmap.service.item_shop=Loja de Itens
++lod.wmap.prompt.enter=Entrar
++lod.wmap.prompt.don_t_enter=Não entrar
++lod.wmap.prompt.no_facilities=Sem serviços
++lod.wmap.prompt.move=Viajar?
++lod.wmap.prompt.no=Não
++lod.wmap.prompt.yes=Sim
+diff --git a/src/main/java/legend/game/wmap/WMap.java b/src/main/java/legend/game/wmap/WMap.java
+index d7e4bc4b9..a9df9edad 100644
+--- a/src/main/java/legend/game/wmap/WMap.java
++++ b/src/main/java/legend/game/wmap/WMap.java
+@@ -805,9 +805,9 @@ public class WMap extends EngineState<WMap> {
+   private void initCoolonMovePrompt() {
+     if(gameState_800babc8.scriptFlags2_bc.get(0x15a)) {
+       this.coolonPromptPopup = new WmapPromptPopup()
+-        .setPrompt("Move?")
+-        .addOptionText("No")
+-        .addOptionText("Yes")
++        .setPrompt(WmapText.prompt("Move?"))
++        .addOptionText(WmapText.prompt("No"))
++        .addOptionText(WmapText.prompt("Yes"))
+         .setHighlight(
+           WmapPromptPopup.HighlightMode.SELECTOR,
+           new WmapMenuTextHighlight40(
+@@ -1510,7 +1510,7 @@ public class WMap extends EngineState<WMap> {
+         y = GPU.getOffsetY() + wmapDestinationMarkers_800f5a6c[destinationIndex].y_26 - 120;
+         modelAndAnimData.mapArrow.render(u, 1, x, y, 100.0f);
+ 
+-        final String placeName = places_800f0234[wmapDestinationMarkers_800f5a6c[destinationIndex].placeIndex_28].name_00;
++        final String placeName = WmapText.place(places_800f0234[wmapDestinationMarkers_800f5a6c[destinationIndex].placeIndex_28].name_00);
+         if(placeName != null) {
+           //LAB_800d4878
+           final int textboxX = wmapDestinationMarkers_800f5a6c[destinationIndex].x_24;
+@@ -2919,7 +2919,7 @@ public class WMap extends EngineState<WMap> {
+ 
+       final IntRef widthRef = new IntRef();
+       final IntRef linesRef = new IntRef();
+-      this.measureText(coolonWarpDest_800ef228[modelAndAnimData.coolonDestIndex_222].placeName_1c, widthRef, linesRef);
++      this.measureText(WmapText.place(coolonWarpDest_800ef228[modelAndAnimData.coolonDestIndex_222].placeName_1c), widthRef, linesRef);
+       final int width = widthRef.get();
+       final int lines = linesRef.get();
+ 
+@@ -2959,7 +2959,7 @@ public class WMap extends EngineState<WMap> {
+       textbox.z_0c = 19;
+ 
+       textZ_800bdf00 = (int)(textboxes_800be358[7].z_0c - 1);
+-      renderText(coolonWarpDest_800ef228[modelAndAnimData.coolonDestIndex_222].placeName_1c, x, y - lines * 7 - 3, UI_WHITE_SHADOWED);
++      renderText(WmapText.place(coolonWarpDest_800ef228[modelAndAnimData.coolonDestIndex_222].placeName_1c), x, y - lines * 7 - 3, UI_WHITE_SHADOWED);
+     }
+     //LAB_800dcc0c
+   }
+@@ -4098,12 +4098,12 @@ public class WMap extends EngineState<WMap> {
+           this.mapTransitionState_800c68a4 = MapTransitionState.MAIN_LOOP_3;
+ 
+           // Build Objs
+-          this.wmapLocationPromptPopup = new WmapPromptPopup(Objects.requireNonNull(places_800f0234[placeIndex].name_00), textZ_800bdf00 * 4.0f)
+-            .addOptionText("Don't enter");
++          this.wmapLocationPromptPopup = new WmapPromptPopup(Objects.requireNonNull(WmapText.place(places_800f0234[placeIndex].name_00)), textZ_800bdf00 * 4.0f)
++            .addOptionText(WmapText.prompt("Don't enter"));
+ 
+           if(this.mapState_800c6798.submapCutTo_c8 == 999) { // Going to a different region
+-            final String dest1 = regions_800f01ec[this.mapState_800c6798.submapSceneTo_ca >>> 4 & 0xffff];
+-            final String dest2 = regions_800f01ec[this.mapState_800c6798.submapSceneTo_ca & 0xf];
++            final String dest1 = WmapText.region(regions_800f01ec[this.mapState_800c6798.submapSceneTo_ca >>> 4 & 0xffff]);
++            final String dest2 = WmapText.region(regions_800f01ec[this.mapState_800c6798.submapSceneTo_ca & 0xf]);
+ 
+             this.wmapLocationPromptPopup
+               .addOptionText(dest1)
+@@ -4111,20 +4111,20 @@ public class WMap extends EngineState<WMap> {
+             this.wmapLocationPromptPopup.setOptionSpacing(18.0f);
+             this.wmapLocationPromptPopup.setTranslation(WmapPromptPopup.ObjFields.OPTIONS, 240.0f, 164.0f, textZ_800bdf00 * 4.0f - 2.0f);
+           } else {
+-            this.wmapLocationPromptPopup.addOptionText("Enter");
++            this.wmapLocationPromptPopup.addOptionText(WmapText.prompt("Enter"));
+           }
+ 
+           final int servicesFlag = places_800f0234[placeIndex].servicesFlag_05;
+           int servicesCount = 0;
+           for(int i = 0; i < 5; i++) {
+             if((servicesFlag & 0x1 << i) != 0) {
+-              this.wmapLocationPromptPopup.addAltText(services_800f01cc[i]);
++              this.wmapLocationPromptPopup.addAltText(WmapText.service(services_800f01cc[i]));
+               servicesCount++;
+             }
+           }
+ 
+           if(servicesCount == 0) {
+-            this.wmapLocationPromptPopup.addAltText("No facilities");
++            this.wmapLocationPromptPopup.addAltText(WmapText.prompt("No facilities"));
+             this.wmapLocationPromptPopup.setTranslation(WmapPromptPopup.ObjFields.ALT_TEXT, 240.0f, 63.0f, textZ_800bdf00 * 4.0f - 2.0f);
+           }
+ 
+@@ -4518,7 +4518,7 @@ public class WMap extends EngineState<WMap> {
+       final float y = label.xy_08.y + 104;
+       final int place = locations_800f0e34[label.locationIndex_04].placeIndex_02;
+ 
+-      final String placeName = places_800f0234[place].name_00;
++      final String placeName = WmapText.place(places_800f0234[place].name_00);
+       if(placeName != null) {
+         //LAB_800e70f4
+         final IntRef width = new IntRef();
+diff --git a/src/main/java/legend/game/wmap/WmapText.java b/src/main/java/legend/game/wmap/WmapText.java
+new file mode 100644
+index 000000000..945cf1b34
+--- /dev/null
++++ b/src/main/java/legend/game/wmap/WmapText.java
+@@ -0,0 +1,45 @@
++package legend.game.wmap;
++
++import legend.game.i18n.I18n;
++
++import javax.annotation.Nullable;
++import java.util.Locale;
++
++/**
++ * Translations of the world map texts that the retail executable has in English (place names, regions, services and the
++ * prompt options). The key comes from the English text: "lod.wmap.place." + "Hellena\nPrison" = "lod.wmap.place.hellena_prison".
++ * Without a translation the retail English text is used, line breaks included.
++ */
++public final class WmapText {
++  private WmapText() { }
++
++  public static @Nullable String place(@Nullable final String english) {
++    return translate("place", english);
++  }
++
++  public static String region(final String english) {
++    return translate("region", english);
++  }
++
++  public static String service(final String english) {
++    return translate("service", english);
++  }
++
++  public static String prompt(final String english) {
++    return translate("prompt", english);
++  }
++
++  private static @Nullable String translate(final String group, @Nullable final String english) {
++    if(english == null) {
++      return null;
++    }
++
++    final String key = "lod.wmap." + group + '.' + slug(english);
++    final String text = I18n.translate(key);
++    return text == null || text.isEmpty() || text.equals(key) ? english : text;
++  }
++
++  static String slug(final String english) {
++    return english.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
++  }
++}
+diff --git a/src/main/resources/lod/lang/en.lang b/src/main/resources/lod/lang/en.lang
+index 058ce0eeb..208a7a78d 100644
+--- a/src/main/resources/lod/lang/en.lang
++++ b/src/main/resources/lod/lang/en.lang
+@@ -789,3 +789,60 @@ lod.ui.dabas.next_dig_response_14=Dabas leaves, mumbling about\na Dragoni Plant.
+ lod.ui.dabas.crashed=Mogul Dabas crashed :( see log for details
+ 
+ lod.chests.no_room=You have no room for this\n%s.
++
++# World map (retail executable texts, see WmapText)
++lod.wmap.place.barrens=Barrens
++lod.wmap.place.barrier_station=Barrier\nStation
++lod.wmap.place.black_castle_in_kazas=Black Castle\nin Kazas
++lod.wmap.place.capital_vellweb=Capital \nVellweb
++lod.wmap.place.city_of_fueno=City of Fueno
++lod.wmap.place.commercial_town_of_lohan=Commercial\nTown of Lohan
++lod.wmap.place.crystal_palace_in_deningrad=Crystal Palace\nin Deningrad
++lod.wmap.place.death_capital_mayfil=Death Capital\nMayfil
++lod.wmap.place.death_frontier=Death Frontier
++lod.wmap.place.divine_tree=Divine Tree
++lod.wmap.place.donau_the_flower_city=Donau the \nFlower City
++lod.wmap.place.donau_the_water_city=Donau the\nWater City
++lod.wmap.place.evergreen_forest=Evergreen \nForest
++lod.wmap.place.forest=Forest
++lod.wmap.place.forest_of_winglies=Forest of \nWinglies
++lod.wmap.place.furni_the_water_city=Furni the\nWater City
++lod.wmap.place.hellena_prison=Hellena\nPrison
++lod.wmap.place.home_of_giganto=Home of \nGiganto
++lod.wmap.place.indels_castle_capital_bale=Indels Castle\nCapital Bale
++lod.wmap.place.kashua_glacier=Kashua Glacier
++lod.wmap.place.law_capital_zenebatos=Law Capital\nZenebatos
++lod.wmap.place.limestone_cave=Limestone Cave
++lod.wmap.place.magic_capital_aglis=Magic Capital\nAglis
++lod.wmap.place.marshland=Marshland
++lod.wmap.place.moon_that_never_sets=Moon That \nNever Sets
++lod.wmap.place.mountain_of_mortal_dragon=Mountain of\nMortal Dragon
++lod.wmap.place.nest_of_dragon=Nest of\nDragon
++lod.wmap.place.outland_village_rouge=Outland \nVillage Rouge
++lod.wmap.place.prairie=Prairie
++lod.wmap.place.prison_island=Prison Island
++lod.wmap.place.seles=Seles
++lod.wmap.place.shrine_of_shirley=Shrine of \nShirley
++lod.wmap.place.snowfield=Snowfield
++lod.wmap.place.spring_breath_town_ulara=Spring Breath\nTown, Ulara
++lod.wmap.place.town_of_hoax=Town of\nHoax
++lod.wmap.place.tragic_village_of_neet=Tragic Village\nof Neet
++lod.wmap.place.twin_castle_in_fletz=Twin Castle\nin Fletz
++lod.wmap.place.undersea_cavern=Undersea Cavern
++lod.wmap.place.valley_of_corrupted_gravity=Valley of\nCorrupted Gravity
++lod.wmap.place.village_of_lidiera=Village of\nLidiera
++lod.wmap.place.volcano_villude=Volcano \nVillude
++lod.wmap.region.south_of_serdio=South of Serdio
++lod.wmap.region.north_of_serdio=North of Serdio
++lod.wmap.region.tiberoa=Tiberoa
++lod.wmap.service.save_point=Save Point
++lod.wmap.service.hotel=Hotel
++lod.wmap.service.clinic=Clinic
++lod.wmap.service.weapon_shop=Weapon Shop
++lod.wmap.service.item_shop=Item Shop
++lod.wmap.prompt.enter=Enter
++lod.wmap.prompt.don_t_enter=Don't enter
++lod.wmap.prompt.no_facilities=No facilities
++lod.wmap.prompt.move=Move?
++lod.wmap.prompt.no=No
++lod.wmap.prompt.yes=Yes
+diff --git a/src/test/java/legend/game/wmap/WmapTextTest.java b/src/test/java/legend/game/wmap/WmapTextTest.java
+new file mode 100644
+index 000000000..81d3c3527
+--- /dev/null
++++ b/src/test/java/legend/game/wmap/WmapTextTest.java
+@@ -0,0 +1,40 @@
++package legend.game.wmap;
++
++import org.junit.jupiter.api.Test;
++
++import java.io.IOException;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.Set;
++import java.util.stream.Collectors;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++class WmapTextTest {
++  @Test
++  void slugJoinsWordsAndDropsPunctuation() {
++    assertEquals("hellena_prison", WmapText.slug("Hellena\nPrison"));
++    assertEquals("indels_castle_capital_bale", WmapText.slug("Indels Castle \nCapital Bale"));
++    assertEquals("spring_breath_town_ulara", WmapText.slug("Spring Breath\nTown, Ulara"));
++    assertEquals("don_t_enter", WmapText.slug("Don't enter"));
++    assertEquals("move", WmapText.slug("Move?"));
++  }
++
++  @Test
++  void everyWorldMapKeyHasAPortugueseText() throws IOException {
++    final Set<String> english = wmapKeys(Path.of("src/main/resources/lod/lang/en.lang"));
++    final Set<String> portuguese = wmapKeys(Path.of("lang/lod.pt_BR.lang"));
++
++    assertTrue(english.size() > 50, "world map keys in en.lang: " + english.size());
++    assertEquals(english, portuguese);
++  }
++
++  private static Set<String> wmapKeys(final Path lang) throws IOException {
++    return Files.readAllLines(lang, StandardCharsets.UTF_8).stream()
++      .filter(line -> line.startsWith("lod.wmap."))
++      .map(line -> line.substring(0, line.indexOf('=')))
++      .collect(Collectors.toSet());
++  }
++}
+-- 
+2.56.1.windows.2
+

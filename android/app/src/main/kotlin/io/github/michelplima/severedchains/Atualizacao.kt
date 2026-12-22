@@ -25,7 +25,7 @@ object Atualizacao {
     enum class Canal(val chave: String) { ESTAVEL("estavel"), TESTE("teste") }
 
     /** Uma versão publicada que é mais nova que a instalada */
-    class Versao(val tag: String, val nome: String, val apk: String, val tamanho: Long, val sha256: String?)
+    class Versao(val tag: String, val nome: String, val apk: String, val tamanho: Long, val sha256: String?, val notas: String = "")
 
     /** Avisos do download para a tela (chamados na thread do download) */
     interface Andamento {
@@ -100,7 +100,7 @@ object Atualizacao {
                 val a = anexos.getJSONObject(j)
                 if(!a.optString("name").endsWith(".apk")) continue
                 val digest = a.optString("digest").takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:")
-                melhor = Versao(tag, r.optString("name").ifBlank { tag }, a.optString("browser_download_url"), a.optLong("size", -1), digest)
+                melhor = Versao(tag, r.optString("name").ifBlank { tag }, a.optString("browser_download_url"), a.optLong("size", -1), digest, r.optString("body"))
                 break
             }
         }

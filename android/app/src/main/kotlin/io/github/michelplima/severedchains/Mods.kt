@@ -60,6 +60,17 @@ object Mods {
     /** Espaço ocupado pelos mods e pelas pastas de dados importadas */
     fun tamanho(ctx: Context): Long = pastasImportadas(ctx).sumOf { tamanhoDe(it) } + tamanhoDe(pasta(ctx)) + tamanhoDe(pastaIncompativeis(ctx))
 
+    /** O que está instalado, para a tela: mods carregados, os separados por usar OpenGL de PC e as pastas de dados. */
+    class Situacao(val instalados: Int, val incompativeis: List<String>, val dados: List<Pair<String, Long>>, val total: Long)
+
+    /** Percorre as pastas de dados (o pacote HD tem milhares de arquivos): rodar fora da thread principal. */
+    fun situacao(ctx: Context): Situacao {
+        val incompativeis = pastaIncompativeis(ctx).listFiles { f -> f.name.endsWith(".jar") }?.map { it.name.removeSuffix(".jar") }?.sorted() ?: emptyList()
+        val dados = pastasImportadas(ctx).filter { it.exists() }.map { it.name to tamanhoDe(it) }
+        val total = dados.sumOf { it.second } + tamanhoDe(pasta(ctx)) + tamanhoDe(pastaIncompativeis(ctx))
+        return Situacao(instalados(ctx), incompativeis, dados, total)
+    }
+
     fun pedir(activity: Activity) {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)

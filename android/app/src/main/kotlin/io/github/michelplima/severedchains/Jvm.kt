@@ -66,6 +66,11 @@ object Jvm {
             add("-Duser.home=${ctx.filesDir.path}")
             add("-Dfile.encoding=UTF-8")
             add("-Dsun.jnu.encoding=UTF-8")
+            // Idioma do Android como padrão da JVM (sem isso ela começa em inglês): é o idioma do jogo enquanto a
+            // pessoa não escolher outro nas opções (LanguageConfigEntry usa o Locale.getDefault() da abertura)
+            val local = android.content.res.Resources.getSystem().configuration.locales[0]
+            if(local.language.isNotEmpty()) add("-Duser.language=${local.language}")
+            if(local.country.isNotEmpty()) add("-Duser.country=${local.country}")
             add("-Xmx2048m")
             // Arquivo de crash da HotSpot na pasta de logs, para entrar no "Salvar log"
             add("-XX:ErrorFile=${Logs.pasta(ctx).path}/hs_err_pid%p.log")

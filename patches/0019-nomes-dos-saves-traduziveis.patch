@@ -1,0 +1,493 @@
+From 6ed5643fccf5100b318fa5881e964e5372abfa49 Mon Sep 17 00:00:00 2001
+From: MichelPLima <109321208+MichelPLima@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 15:16:58 -0300
+Subject: [PATCH 19/20] =?UTF-8?q?Saves:=20nomes=20de=20locais,=20cap=C3=AD?=
+ =?UTF-8?q?tulos=20e=20campanha=20traduz=C3=ADveis=20na=20tela?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Locais (submapNames, worldMapNames), capítulos e "New Campaign" ficam em
+inglês no Java e são gravados assim no save. SaveText traduz na hora de
+desenhar (chave lod.names.<nome em inglês normalizado>, também com o
+número no fim: "Forest 2"), então os saves antigos acompanham o idioma;
+save, arquivo e pasta da campanha seguem com o nome em inglês. Vale no
+cartão do save, nas listas de saves e campanhas e no menu principal. O
+nome sugerido para campanha nova sai no idioma escolhido. Título "Load
+Game" pelo I18n. Baía Illisa e Navio Fantasma como nos diálogos da
+tradução do Projeto Dragoon.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ lang/core.pl.lang                             |  1 +
+ lang/core.pt_BR.lang                          |  1 +
+ lang/lod.pt_BR.lang                           | 63 +++++++++++++++++++
+ .../screens/CampaignSelectionScreen.java      |  3 +-
+ .../inventory/screens/LoadGameScreen.java     |  5 +-
+ .../inventory/screens/MainMenuScreen.java     |  5 +-
+ .../inventory/screens/SaveGameScreen.java     |  3 +-
+ .../screens/controls/RetailSaveCard.java      |  3 +-
+ .../screens/controls/SeveredSaveCard.java     |  3 +-
+ .../java/legend/game/saves/SaveManager.java   | 11 ++--
+ src/main/java/legend/game/saves/SaveText.java | 53 ++++++++++++++++
+ src/main/resources/lod/lang/en.lang           | 63 +++++++++++++++++++
+ src/main/resources/lod_core/lang/en.lang      |  1 +
+ .../java/legend/game/saves/SaveTextTest.java  | 39 ++++++++++++
+ 14 files changed, 242 insertions(+), 12 deletions(-)
+ create mode 100644 src/main/java/legend/game/saves/SaveText.java
+ create mode 100644 src/test/java/legend/game/saves/SaveTextTest.java
+
+diff --git a/lang/core.pl.lang b/lang/core.pl.lang
+index 73e52164b..0f8163812 100644
+--- a/lang/core.pl.lang
++++ b/lang/core.pl.lang
+@@ -69,6 +69,7 @@ lod_core.ui.campaign_selection.missing_mods_confirm=Brakuje modów. Kontynuować
+ lod_core.ui.campaign_selection.installed_mods_changed=Zainstalowane mody uległy zmianie.\nCzy je włączyć?
+ lod_core.ui.campaign_selection.failed_to_delete_campaign=Nie udało się usunąć kampanii
+ 
++lod_core.ui.load_game.title=Wczytaj grę
+ lod_core.ui.load_game.loading=Wczytywanie...
+ lod_core.ui.load_game.load_confirm=Wczytać ten zapis?
+ lod_core.ui.load_game.load_fail=Nie można wczytać tego zapisu
+diff --git a/lang/core.pt_BR.lang b/lang/core.pt_BR.lang
+index 4a2fbd6b5..e9e429d0c 100644
+--- a/lang/core.pt_BR.lang
++++ b/lang/core.pt_BR.lang
+@@ -70,6 +70,7 @@ lod_core.ui.campaign_selection.missing_mods_confirm=Faltam mods. Continuar?
+ lod_core.ui.campaign_selection.installed_mods_changed=Os mods instalados mudaram.\nDeseja ativá-los?
+ lod_core.ui.campaign_selection.failed_to_delete_campaign=Falha ao apagar a campanha
+ 
++lod_core.ui.load_game.title=Carregar Jogo
+ lod_core.ui.load_game.loading=Carregando...
+ lod_core.ui.load_game.load_confirm=Carregar este save?
+ lod_core.ui.load_game.load_fail=Este save não pode ser carregado
+diff --git a/lang/lod.pt_BR.lang b/lang/lod.pt_BR.lang
+index 37501f561..08f976358 100644
+--- a/lang/lod.pt_BR.lang
++++ b/lang/lod.pt_BR.lang
+@@ -849,3 +849,66 @@ lod.wmap.prompt.no_facilities=Sem serviços
+ lod.wmap.prompt.move=Viajar?
+ lod.wmap.prompt.no=Não
+ lod.wmap.prompt.yes=Sim
++
++# Nomes de locais, capítulos e da campanha nos cartões de save e menus (ver SaveText)
++lod.names.ch_1_serdian_war=Cap.1 Guerra de Serdio
++lod.names.ch_2_platinum_shadow=Cap.2 Sombra de Platina
++lod.names.ch_3_fate_soul=Cap.3 Destino e Alma
++lod.names.ch_4_moon_fate=Cap.4 Lua e Destino
++lod.names.forest=Floresta
++lod.names.seles=Seles
++lod.names.hellena_prison=Prisão Hellena
++lod.names.prairie=Pradaria
++lod.names.cave=Gruta
++lod.names.bale=Bale
++lod.names.indels_castle=Castelo Indels
++lod.names.town_of_hoax=Cidade de Hoax
++lod.names.marshland=Pântano
++lod.names.vol_villude=Vulcão Villude
++lod.names.nest_of_dragon=Ninho do Dragão
++lod.names.lohan=Lohan
++lod.names.shirley_s_shrine=Santuário Shirley
++lod.names.kazas=Kazas
++lod.names.black_castle=Castelo Negro
++lod.names.fletz=Fletz
++lod.names.twin_castle=Castelo Dúplice
++lod.names.barrens=Ermos
++lod.names.donau=Donau
++lod.names.valley=Vale
++lod.names.giganto_home=Lar dos Gigantos
++lod.names.the_queen_fury=Queen Fury
++lod.names.phantom_ship=Navio Fantasma
++lod.names.lidiera=Lidiera
++lod.names.undersea_cavern=Caverna Submarina
++lod.names.fueno=Fueno
++lod.names.prison_island=Ilha Prisão
++lod.names.furni=Furni
++lod.names.evergreen_frst=Floresta Perene
++lod.names.deningrad=Deningrad
++lod.names.crystal_palace=Palácio de Cristal
++lod.names.neet=Neet
++lod.names.wingly_forest=Floresta Wingly
++lod.names.forbidden_land=Terra Proibida
++lod.names.mortal_dr_mt=Mt. Dragão Mortal
++lod.names.kashua_glacier=Geleira Kashua
++lod.names.flanvel_tower=Torre Flanvel
++lod.names.snowfield=Campo Nevado
++lod.names.fort_magrad=Forte Magrad
++lod.names.vellweb=Vellweb
++lod.names.death_frontier=Fronteira da Morte
++lod.names.ulara=Ulara
++lod.names.zenebatos=Zenebatos
++lod.names.mayfil=Mayfil
++lod.names.rouge=Rouge
++lod.names.aglis=Aglis
++lod.names.divine_tree=Árvore Divina
++lod.names.moon=Lua
++lod.names.intro_forest=Floresta
++lod.names.so_of_serdio=Sul de Serdio
++lod.names.no_of_serdio=Norte de Serdio
++lod.names.tiberoa=Tiberoa
++lod.names.illisa_bay=Baía Illisa
++lod.names.mille_seseau=Mille Seseau
++lod.names.gloriano=Gloriano
++lod.names.endiness=Endiness
++lod.names.new_campaign=Nova Campanha
+diff --git a/src/main/java/legend/game/inventory/screens/CampaignSelectionScreen.java b/src/main/java/legend/game/inventory/screens/CampaignSelectionScreen.java
+index 79a14159c..19737902f 100644
+--- a/src/main/java/legend/game/inventory/screens/CampaignSelectionScreen.java
++++ b/src/main/java/legend/game/inventory/screens/CampaignSelectionScreen.java
+@@ -3,6 +3,7 @@ package legend.game.inventory.screens;
+ import legend.core.lang.I18nText;
+ import legend.core.lang.RawText;
+ import legend.game.i18n.I18n;
++import legend.game.saves.SaveText;
+ import legend.game.inventory.WhichMenu;
+ import legend.game.inventory.screens.controls.Background;
+ import legend.game.inventory.screens.controls.BigList;
+@@ -61,7 +62,7 @@ public class CampaignSelectionScreen extends MenuScreen {
+     title.setPos(0, 10);
+     title.setWidth(this.getWidth());
+ 
+-    this.campaignList = this.addControl(new BigList<>(c -> new RawText(c.name)));
++    this.campaignList = this.addControl(new BigList<>(c -> new RawText(SaveText.display(c.name))));
+     this.campaignList.setPos(16, 16);
+     this.campaignList.setSize(360, 144);
+     this.campaignList.onHighlight(campaign -> {
+diff --git a/src/main/java/legend/game/inventory/screens/LoadGameScreen.java b/src/main/java/legend/game/inventory/screens/LoadGameScreen.java
+index 8a26fe5a4..2eaaf3aef 100644
+--- a/src/main/java/legend/game/inventory/screens/LoadGameScreen.java
++++ b/src/main/java/legend/game/inventory/screens/LoadGameScreen.java
+@@ -3,6 +3,7 @@ package legend.game.inventory.screens;
+ import legend.core.lang.I18nText;
+ import legend.core.lang.RawText;
+ import legend.game.i18n.I18n;
++import legend.game.saves.SaveText;
+ import legend.game.inventory.screens.controls.Background;
+ import legend.game.inventory.screens.controls.BigList;
+ import legend.game.inventory.screens.controls.BlankSaveCard;
+@@ -60,7 +61,7 @@ public class LoadGameScreen extends MenuScreen {
+         return new I18nText("lod_core.ui.load_game.loading");
+       }
+ 
+-      return new RawText(savedGame.resultNow().saveName);
++      return new RawText(SaveText.display(savedGame.resultNow().saveName));
+     }));
+ 
+     this.saveList.setPos(16, 16);
+@@ -135,7 +136,7 @@ public class LoadGameScreen extends MenuScreen {
+ 
+   @Override
+   protected void render() {
+-    renderText("Load Game", 188, 10, UI_TEXT_CENTERED);
++    renderText(I18n.translate("lod_core.ui.load_game.title"), 188, 10, UI_TEXT_CENTERED);
+ 
+     synchronized(this.saveList) {
+       if(this.updateSave) {
+diff --git a/src/main/java/legend/game/inventory/screens/MainMenuScreen.java b/src/main/java/legend/game/inventory/screens/MainMenuScreen.java
+index 2d7bb893c..86d11c52b 100644
+--- a/src/main/java/legend/game/inventory/screens/MainMenuScreen.java
++++ b/src/main/java/legend/game/inventory/screens/MainMenuScreen.java
+@@ -7,6 +7,7 @@ import legend.core.lang.TextComponent;
+ import legend.core.platform.input.InputAction;
+ import legend.core.renderer.Translucency;
+ import legend.game.i18n.I18n;
++import legend.game.saves.SaveText;
+ import legend.game.inventory.WhichMenu;
+ import legend.game.inventory.screens.controls.Background;
+ import legend.game.inventory.screens.controls.Button;
+@@ -478,7 +479,7 @@ public class MainMenuScreen extends MenuScreen {
+     this.renderNumber(128, 184, getTimestampPart(gameState_800babc8.timestamp_a0, 0), 3);
+     this.renderNumber(152, 184, getTimestampPart(gameState_800babc8.timestamp_a0, 1), 2, 0x1);
+     this.renderNumber(170, 184, getTimestampPart(gameState_800babc8.timestamp_a0, 2), 2, 0x1);
+-    renderText(chapterNames_80114248[gameState_800babc8.chapterIndex_98], 94, 24, UI_TEXT_CENTERED);
++    renderText(SaveText.display(chapterNames_80114248[gameState_800babc8.chapterIndex_98]), 94, 24, UI_TEXT_CENTERED);
+ 
+     // The retail lines between the buttons are too short, so we just draw more line where the texture ends
+     final Matrix4f transforms = new Matrix4f();
+@@ -491,7 +492,7 @@ public class MainMenuScreen extends MenuScreen {
+       ;
+     }
+ 
+-    renderText(currentEngineState_8004dd04.getLocation(gameState_800babc8), 90, 38, UI_TEXT_CENTERED);
++    renderText(SaveText.display(currentEngineState_8004dd04.getLocation(gameState_800babc8)), 90, 38, UI_TEXT_CENTERED);
+   }
+ 
+   private void menuEscape() {
+diff --git a/src/main/java/legend/game/inventory/screens/SaveGameScreen.java b/src/main/java/legend/game/inventory/screens/SaveGameScreen.java
+index c91b976bd..730f3b438 100644
+--- a/src/main/java/legend/game/inventory/screens/SaveGameScreen.java
++++ b/src/main/java/legend/game/inventory/screens/SaveGameScreen.java
+@@ -3,6 +3,7 @@ package legend.game.inventory.screens;
+ import legend.core.lang.I18nText;
+ import legend.core.lang.RawText;
+ import legend.game.i18n.I18n;
++import legend.game.saves.SaveText;
+ import legend.game.inventory.screens.controls.Background;
+ import legend.game.inventory.screens.controls.BigList;
+ import legend.game.inventory.screens.controls.BlankSaveCard;
+@@ -70,7 +71,7 @@ public class SaveGameScreen extends MenuScreen {
+         return new I18nText("lod_core.ui.save_game.loading");
+       }
+ 
+-      return new RawText(savedGame.resultNow().saveName);
++      return new RawText(SaveText.display(savedGame.resultNow().saveName));
+     }));
+ 
+     this.saveList.setPos(16, 16);
+diff --git a/src/main/java/legend/game/inventory/screens/controls/RetailSaveCard.java b/src/main/java/legend/game/inventory/screens/controls/RetailSaveCard.java
+index 8fd67de80..51b2408df 100644
+--- a/src/main/java/legend/game/inventory/screens/controls/RetailSaveCard.java
++++ b/src/main/java/legend/game/inventory/screens/controls/RetailSaveCard.java
+@@ -1,6 +1,7 @@
+ package legend.game.inventory.screens.controls;
+ 
+ import legend.game.inventory.screens.FontOptions;
++import legend.game.saves.SaveText;
+ import legend.game.saves.RetailSavedGame;
+ 
+ import static legend.game.SItem.UI_TEXT;
+@@ -34,7 +35,7 @@ public class RetailSaveCard extends BlankSaveCard {
+       renderText(this.savedGame.version, x - 3, y + 2, TINY);
+ 
+       //LAB_80108ba0
+-      renderText(this.savedGame.locationName, x + 258, y + 47, UI_TEXT_CENTERED);
++      renderText(SaveText.display(this.savedGame.locationName), x + 258, y + 47, UI_TEXT_CENTERED);
+ 
+       final int charindex = this.savedGame.charIndices.getInt(0);
+       final RetailSavedGame.SavedCharacter character = this.savedGame.characters[charindex];
+diff --git a/src/main/java/legend/game/inventory/screens/controls/SeveredSaveCard.java b/src/main/java/legend/game/inventory/screens/controls/SeveredSaveCard.java
+index 16b10e83c..82c10f2a6 100644
+--- a/src/main/java/legend/game/inventory/screens/controls/SeveredSaveCard.java
++++ b/src/main/java/legend/game/inventory/screens/controls/SeveredSaveCard.java
+@@ -11,6 +11,7 @@ import legend.core.renderer.QuadBuilder;
+ import legend.core.renderer.QueuedModelStandard;
+ import legend.core.renderer.Texture;
+ import legend.game.inventory.screens.FontOptions;
++import legend.game.saves.SaveText;
+ import legend.game.inventory.screens.InputPropagation;
+ import legend.game.modding.coremod.CoreMod;
+ import legend.game.saves.SeveredSavedGame;
+@@ -142,7 +143,7 @@ public class SeveredSaveCard extends BlankSaveCard {
+       }
+ 
+       renderText(this.savedGame.version, x - 3, y + 2, TINY);
+-      renderText(this.savedGame.locationName, x + 258, y + 47, UI_TEXT_CENTERED);
++      renderText(SaveText.display(this.savedGame.locationName), x + 258, y + 47, UI_TEXT_CENTERED);
+ 
+       if(this.selectedCharacter < this.charIndices.size()) {
+         final int charIndex = this.charIndices.getInt(this.selectedCharacter);
+diff --git a/src/main/java/legend/game/saves/SaveManager.java b/src/main/java/legend/game/saves/SaveManager.java
+index e849d0090..89bf7fed0 100644
+--- a/src/main/java/legend/game/saves/SaveManager.java
++++ b/src/main/java/legend/game/saves/SaveManager.java
+@@ -94,13 +94,16 @@ public final class SaveManager {
+   }
+ 
+   public String generateCampaignName() {
+-    if(!Files.exists(this.dir.resolve(IoHelper.slugName("New Campaign")))) {
+-      return "New Campaign";
++    // The suggested name follows the chosen language; the player can still edit it
++    final String base = SaveText.display("New Campaign");
++
++    if(!Files.exists(this.dir.resolve(IoHelper.slugName(base)))) {
++      return base;
+     }
+ 
+     for(int i = 2; ; i++) {
+-      if(!Files.exists(this.dir.resolve(IoHelper.slugName("New Campaign " + i)))) {
+-        return "New Campaign " + i;
++      if(!Files.exists(this.dir.resolve(IoHelper.slugName(base + " " + i)))) {
++        return base + " " + i;
+       }
+     }
+   }
+diff --git a/src/main/java/legend/game/saves/SaveText.java b/src/main/java/legend/game/saves/SaveText.java
+new file mode 100644
+index 000000000..b0492651f
+--- /dev/null
++++ b/src/main/java/legend/game/saves/SaveText.java
+@@ -0,0 +1,53 @@
++package legend.game.saves;
++
++import legend.game.i18n.I18n;
++
++import java.util.Locale;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
++
++/**
++ * Translations of the names the game keeps in English in saves and on save cards: locations (submaps and continents),
++ * chapters and the default campaign name. Saves, save files and campaign folders keep the English names; only the text
++ * on screen changes, so old saves follow the chosen language too. Key: "lod.names." + the English name normalized
++ * ("Shirley's Shrine" = "lod.names.shirley_s_shrine"). Without a translation the name stays as it is.
++ */
++public final class SaveText {
++  private SaveText() { }
++
++  /** "Forest 2", "New Campaign 3": a name followed by a number */
++  private static final Pattern NUMBERED = Pattern.compile("^(.+?)\\s(\\d+)$");
++
++  /** A location, chapter or campaign name as stored, or the same followed by a number, translated for the screen */
++  public static String display(final String stored) {
++    if(stored == null || stored.isEmpty()) {
++      return stored;
++    }
++
++    final String whole = translate(stored);
++    if(whole != null) {
++      return whole;
++    }
++
++    final Matcher matcher = NUMBERED.matcher(stored);
++    if(matcher.matches()) {
++      final String name = translate(matcher.group(1));
++      if(name != null) {
++        return name + ' ' + matcher.group(2);
++      }
++    }
++
++    return stored;
++  }
++
++  /** The translation of an exact name, or null without one */
++  private static String translate(final String english) {
++    final String key = "lod.names." + slug(english);
++    final String text = I18n.translate(key);
++    return text == null || text.isEmpty() || text.equals(key) ? null : text;
++  }
++
++  static String slug(final String english) {
++    return english.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
++  }
++}
+diff --git a/src/main/resources/lod/lang/en.lang b/src/main/resources/lod/lang/en.lang
+index 208a7a78d..6728ecd42 100644
+--- a/src/main/resources/lod/lang/en.lang
++++ b/src/main/resources/lod/lang/en.lang
+@@ -846,3 +846,66 @@ lod.wmap.prompt.no_facilities=No facilities
+ lod.wmap.prompt.move=Move?
+ lod.wmap.prompt.no=No
+ lod.wmap.prompt.yes=Yes
++
++# Location, chapter and campaign names on save cards and menus (see SaveText)
++lod.names.ch_1_serdian_war=Ch.1 Serdian War
++lod.names.ch_2_platinum_shadow=Ch.2 Platinum Shadow
++lod.names.ch_3_fate_soul=Ch.3 Fate & Soul
++lod.names.ch_4_moon_fate=Ch.4 Moon & Fate
++lod.names.forest=Forest
++lod.names.seles=Seles
++lod.names.hellena_prison=Hellena Prison
++lod.names.prairie=Prairie
++lod.names.cave=Cave
++lod.names.bale=Bale
++lod.names.indels_castle=Indels Castle
++lod.names.town_of_hoax=Town of Hoax
++lod.names.marshland=Marshland
++lod.names.vol_villude=Vol. Villude
++lod.names.nest_of_dragon=Nest of Dragon
++lod.names.lohan=Lohan
++lod.names.shirley_s_shrine=Shirley's Shrine
++lod.names.kazas=Kazas
++lod.names.black_castle=Black Castle
++lod.names.fletz=Fletz
++lod.names.twin_castle=Twin Castle
++lod.names.barrens=Barrens
++lod.names.donau=Donau
++lod.names.valley=Valley
++lod.names.giganto_home=Giganto Home
++lod.names.the_queen_fury=The Queen Fury
++lod.names.phantom_ship=Phantom Ship
++lod.names.lidiera=Lidiera
++lod.names.undersea_cavern=Undersea Cavern
++lod.names.fueno=Fueno
++lod.names.prison_island=Prison Island
++lod.names.furni=Furni
++lod.names.evergreen_frst=Evergreen Frst
++lod.names.deningrad=Deningrad
++lod.names.crystal_palace=Crystal Palace
++lod.names.neet=Neet
++lod.names.wingly_forest=Wingly Forest
++lod.names.forbidden_land=Forbidden Land
++lod.names.mortal_dr_mt=Mortal Dr Mt.
++lod.names.kashua_glacier=Kashua Glacier
++lod.names.flanvel_tower=Flanvel Tower
++lod.names.snowfield=Snowfield
++lod.names.fort_magrad=Fort Magrad
++lod.names.vellweb=Vellweb
++lod.names.death_frontier=Death Frontier
++lod.names.ulara=Ulara
++lod.names.zenebatos=Zenebatos
++lod.names.mayfil=Mayfil
++lod.names.rouge=Rouge
++lod.names.aglis=Aglis
++lod.names.divine_tree=Divine Tree
++lod.names.moon=Moon
++lod.names.intro_forest=Intro Forest
++lod.names.so_of_serdio=So. of Serdio
++lod.names.no_of_serdio=No. of Serdio
++lod.names.tiberoa=Tiberoa
++lod.names.illisa_bay=Illisa Bay
++lod.names.mille_seseau=Mille Seseau
++lod.names.gloriano=Gloriano
++lod.names.endiness=Endiness
++lod.names.new_campaign=New Campaign
+diff --git a/src/main/resources/lod_core/lang/en.lang b/src/main/resources/lod_core/lang/en.lang
+index 2e9dd22cd..9073afd9c 100644
+--- a/src/main/resources/lod_core/lang/en.lang
++++ b/src/main/resources/lod_core/lang/en.lang
+@@ -70,6 +70,7 @@ lod_core.ui.campaign_selection.missing_mods_confirm=Missing mods, continue?
+ lod_core.ui.campaign_selection.installed_mods_changed=Installed mods have changed,\nwould you like to enable them?
+ lod_core.ui.campaign_selection.failed_to_delete_campaign=Failed to delete campaign
+ 
++lod_core.ui.load_game.title=Load Game
+ lod_core.ui.load_game.loading=Loading...
+ lod_core.ui.load_game.load_confirm=Load this save?
+ lod_core.ui.load_game.load_fail=This save cannot be loaded
+diff --git a/src/test/java/legend/game/saves/SaveTextTest.java b/src/test/java/legend/game/saves/SaveTextTest.java
+new file mode 100644
+index 000000000..a277f2540
+--- /dev/null
++++ b/src/test/java/legend/game/saves/SaveTextTest.java
+@@ -0,0 +1,39 @@
++package legend.game.saves;
++
++import org.junit.jupiter.api.Test;
++
++import java.io.IOException;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.Set;
++import java.util.stream.Collectors;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++class SaveTextTest {
++  @Test
++  void slugMatchesTheLangKeys() {
++    assertEquals("shirley_s_shrine", SaveText.slug("Shirley's Shrine"));
++    assertEquals("mortal_dr_mt", SaveText.slug("Mortal Dr Mt."));
++    assertEquals("ch_3_fate_soul", SaveText.slug("Ch.3 Fate & Soul"));
++    assertEquals("so_of_serdio", SaveText.slug("So. of Serdio"));
++  }
++
++  @Test
++  void everyNameHasAPortugueseText() throws IOException {
++    final Set<String> english = keys(Path.of("src/main/resources/lod/lang/en.lang"));
++    final Set<String> portuguese = keys(Path.of("lang/lod.pt_BR.lang"));
++
++    assertTrue(english.size() > 50, "name keys in en.lang: " + english.size());
++    assertEquals(english, portuguese);
++  }
++
++  private static Set<String> keys(final Path lang) throws IOException {
++    return Files.readAllLines(lang, StandardCharsets.UTF_8).stream()
++      .filter(line -> line.startsWith("lod.names."))
++      .map(line -> line.substring(0, line.indexOf('=')))
++      .collect(Collectors.toSet());
++  }
++}
+-- 
+2.56.1.windows.2
+

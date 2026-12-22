@@ -1,0 +1,40 @@
+From 9161ad38a5d259ef33d8dc50ed02ae82bb1dbc3e Mon Sep 17 00:00:00 2001
+From: MichelPLima <109321208+MichelPLima@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 12:22:44 -0300
+Subject: [PATCH 16/16] =?UTF-8?q?Idioma:=20recarregar=20as=20tradu=C3=A7?=
+ =?UTF-8?q?=C3=B5es=20depois=20de=20ler=20a=20configura=C3=A7=C3=A3o=20sal?=
+ =?UTF-8?q?va?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Na abertura, bootMods carrega as traduções antes do config.dcnf existir
+na memória (no idioma padrão da JVM), e o loadConfig grava os valores sem
+chamar onChange. Os menus da tela título (Opções etc.) ficavam no idioma
+padrão até trocar o idioma e voltar; a imagem do menu principal, que lê a
+configuração na hora, já saía no idioma escolhido. No PC isso some quando
+o idioma do sistema é o mesmo do jogo; no Android a JVM começa em inglês.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/main/java/legend/core/GameEngine.java | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/src/main/java/legend/core/GameEngine.java b/src/main/java/legend/core/GameEngine.java
+index fa9c350b2..5b4085179 100644
+--- a/src/main/java/legend/core/GameEngine.java
++++ b/src/main/java/legend/core/GameEngine.java
+@@ -250,6 +250,10 @@ public final class GameEngine {
+ 
+     ConfigStorage.loadConfig(CONFIG, ConfigStorageLocation.GLOBAL, Path.of("config.dcnf"));
+ 
++    // bootMods loaded the translations before the saved config existed (in the JVM's default language), and loading the
++    // config doesn't fire onChange: load them again in the chosen language, or the title screen menus stay in the default one
++    loadLang();
++
+     DEFAULT_FONT = FONTS.get(Path.of("gfx", "fonts", CONFIG.getConfig(CoreMod.RETAIL_FONT_CONFIG.get())));
+ 
+     AUDIO_THREAD.init();
+-- 
+2.56.1.windows.2
+

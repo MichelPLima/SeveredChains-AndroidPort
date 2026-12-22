@@ -23,5 +23,12 @@ Patches:
 | 0011 | Tradução PT-BR do Projeto Dragoon nos discos: `PtBrDiscText` (tabela de caracteres e detecção), `PtBrScriptMemory` (textos realocados pelos tradutores), `SharedDiscFiles` (dublagem LODXA00-02 do disco mais antigo), `;` tolerado no `ScriptPatcher` | 4 |
 | 0012 | Idioma pt_BR: `lang/*.pt_BR.lang`, `LocalizedGfx` + `gfx/ui/title_menu.pt_BR.png` (menu da tela título), título da ordem de turnos pelo I18n | 4 |
 | 0013 | Mods por categoria: `ModCategories` + `lod_core/mod_categories.txt` (pacote HD), grupos recolhíveis na `ModsScreen`, `lang/pacotehd.pt_BR.lang` | 4 |
+| 0014 | Listas com linhas ocultas: `VerticalLayoutScreen` navega e rola contando só as linhas visíveis (cursor em linha em branco, toque destacando a linha de cima); A abre/fecha a categoria na `ModsScreen`, Select marca o grupo | 4 |
+| 0015 | Quadros por segundo, fase 1: opção Original/60/120 FPS; `FramePacer` decide pelo relógio quais quadros rodam um passo da lógica; os quadros extras redesenham o último passo; `AndroidBridge.setFrameRate` pede a taxa da tela | 4 |
+| 0016 | Idioma: recarregar as traduções depois de ler o `config.dcnf` (os menus da tela título ficavam no idioma padrão da JVM, inglês no Android) | 4 |
+| 0017 | Mapa-múndi traduzível: `WmapText` (chaves `lod.wmap.*` pelo texto em inglês, com o original como reserva) nos nomes dos lugares, "Entrar / Não entrar", serviços, regiões dos postos de barreira, rótulos e pergunta do Coolon; nomes em pt_BR conforme os diálogos do Projeto Dragoon | 4 |
+| 0018 | Android: `Version.isRelease()` verdadeiro no Android (sem avisos "Leaked texture" na tela, FPS no título nem teclas de depuração em build local; os avisos seguem no log) | 4 |
+| 0019 | Saves: `SaveText` traduz na tela (chaves `lod.names.*`) locais, capítulos e "New Campaign" no cartão do save, nas listas e no menu principal; saves e pastas seguem com o nome em inglês; título "Load Game" pelo I18n | 4 |
+| 0020 | Mapa-múndi: faixa do continente por `LocalizedGfx` (`gfx/wmap/continent_N.<idioma>.png`) num quad próprio, acima da textura do pacote HD; imagens pt_BR geradas por `scripts/gerar-nomes-continente.py` (Noto Serif, OFL) | 4 |
 
 Diretório base configurável (`-Dsc.gameDir`): provavelmente desnecessário, porque o app faz `chdir` para a pasta do jogo antes de criar a JVM e o jogo usa caminhos relativos.

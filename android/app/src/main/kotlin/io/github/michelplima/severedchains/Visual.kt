@@ -160,6 +160,17 @@ object Visual {
         }
     }
 
+    /**
+     * Fundo de um item de lista selecionável (menu do launcher, linha de disco): dourado quando focado e azul
+     * discreto quando "ativado" (a seção aberta enquanto o foco está na janela da direita).
+     */
+    fun fundoItem(ctx: Context): StateListDrawable = StateListDrawable().apply {
+        addState(intArrayOf(android.R.attr.state_pressed), forma(ctx, 0xFF101A3E.toInt(), 0xFF0A1230.toInt(), OURO, 2f))
+        addState(intArrayOf(android.R.attr.state_focused), forma(ctx, 0xFF3A57A6.toInt(), 0xFF1A2A62.toInt(), OURO, 2f))
+        addState(intArrayOf(android.R.attr.state_activated), forma(ctx, 0x7024376F, 0x70111B42, 0xA07088C2.toInt(), 1f))
+        addState(intArrayOf(), forma(ctx, 0, 0, 0, 0f))
+    }
+
     private fun corTextoBotao(estilo: Estilo): ColorStateList {
         val estados = arrayOf(
             intArrayOf(-android.R.attr.state_enabled),

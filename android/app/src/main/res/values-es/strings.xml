@@ -8,10 +8,9 @@
     <string name="idioma">Idioma</string>
     <string name="discos_titulo">DISCOS</string>
     <string name="discos_contagem">%1$d de %2$d</string>
-    <string name="importar_discos">Importar discos</string>
     <string name="jogar">Jugar</string>
     <string name="msg_sessao_com_erro">La última sesión del juego se cerró con un error. Toca Guardar registro y envía el archivo para su análisis.</string>
-    <string name="msg_importar">Toca Importar discos y elige los archivos .bin de los 4 discos de la versión estadounidense. Puedes marcar varios a la vez; los originales no se modifican.</string>
+    <string name="msg_importar">Abre Discos y elige los archivos .bin de los 4 discos de la versión estadounidense. Puedes marcar varios a la vez; los originales no se modifican.</string>
     <string name="msg_primeira_extracao">Todo listo. La primera vez, el juego extrae los archivos de los discos antes de la pantalla de título (puede tardar unos minutos).</string>
     <string name="msg_pronto">Todo listo. ¡Buen juego!</string>
     <string name="msg_conferindo">Comprobando %s…</string>
@@ -136,9 +135,6 @@
     <!-- Mods -->
     <string name="importar_mods">Importar mods</string>
     <string name="remover_mods">Quitar mods</string>
-    <string name="mods_nenhum">Mods: ninguno</string>
-    <string name="mods_resumo">Mods: %1$d (%2$s)</string>
-    <string name="mods_resumo_incompativeis">Mods: %1$d (%2$s) · %3$d incompatibles con Android</string>
     <string name="msg_importando_mods">Importando %1$s… %2$d%% (%3$s)</string>
     <string name="msg_mods_importados">Instalados: %1$d mod(s) y %2$d archivo(s) de datos.</string>
     <string name="msg_mods_incompativeis">Apartados por usar OpenGL de PC (no funcionan en Android): %s.</string>
@@ -148,4 +144,44 @@
     <string name="mods_recusa_vazio">no se encontraron mods en el paquete</string>
     <string name="mods_remover_confirmar">¿Quitar todos los mods y sus datos (%s)?</string>
     <string name="msg_mods_removidos">Mods quitados.</string>
+
+    <!-- Launcher em seções (menu à esquerda, janela à direita) -->
+    <string name="menu_discos">Discos</string>
+    <string name="menu_mods">Mods</string>
+    <string name="menu_atualizacoes">Actualizaciones</string>
+    <string name="menu_ajustes">Ajustes</string>
+    <string name="titulo_resumo">RESUMEN</string>
+    <string name="titulo_mods">MODS</string>
+    <string name="titulo_atualizacoes">ACTUALIZACIONES</string>
+    <string name="titulo_ajustes">AJUSTES</string>
+    <string name="resumo_mods">Mods</string>
+    <string name="resumo_versao">Versión</string>
+    <string name="resumo_mods_valor">%d instalados</string>
+    <string name="resumo_mods_nenhum">ninguno</string>
+    <string name="resumo_versao_valor">%1$s · canal %2$s</string>
+    <string name="rodape_versao">v%1$s · canal %2$s</string>
+    <string name="discos_dica">Elige un disco para cambiar o borrar la copia. Los archivos originales no se modifican.</string>
+    <string name="importar_varios">Importar varios discos</string>
+    <string name="disco_trocar">Cambiar disco %d…</string>
+    <string name="disco_apagar">Borrar disco %d</string>
+    <string name="disco_apagar_confirmar">¿Borrar la copia del disco %d? El archivo original no se modifica, pero el juego solo abre con los 4 discos.</string>
+    <string name="msg_disco_apagado">Disco %d borrado.</string>
+    <string name="substituir_um">El disco %s ya fue importado. ¿Reemplazarlo por el archivo elegido?</string>
+    <string name="substituir_varios">Los discos %s ya fueron importados. ¿Reemplazarlos por los archivos elegidos?</string>
+    <string name="substituir_extracao">Después del cambio, el juego vuelve a extraer los archivos de los discos la próxima vez que se abra (unos minutos).</string>
+    <string name="substituir_sim">Reemplazar</string>
+    <string name="substituir_nao">Mantener los actuales</string>
+    <string name="conjuncao_e">y</string>
+    <string name="recusa_outro_numero">es el disco %1$d, no el disco %2$d</string>
+    <string name="msg_reextrair">Los discos cambiaron: la próxima vez, el juego vuelve a extraer los archivos de los discos antes de la pantalla de título (unos minutos).</string>
+    <string name="mods_nenhum_painel">No hay mods instalados. Importa un mod (.jar) o un paquete entero (.zip, como Legend of Dragoon HD).</string>
+    <string name="mods_instalados">%1$d mods instalados · %2$s</string>
+    <string name="mods_calculando">calculando el espacio…</string>
+    <string name="mods_separados">Apartados por usar OpenGL de PC (no funcionan en Android): %s.</string>
+    <string name="mods_dados">Datos importados:</string>
+    <string name="atualizacao_novidades">Novedades de la versión %s</string>
+    <string name="ajuste_idioma_desc">Idioma de las pantallas de la app (ahora: %s). El idioma del juego está en las opciones del propio juego.</string>
+    <string name="ajuste_log_desc">Guarda el log de la app y del juego en un archivo, para enviarlo cuando algo sale mal.</string>
+    <string name="ajuste_diag_desc">Pruebas de Java, de la pantalla y de las bibliotecas, y el diagnóstico de OpenGL ES.</string>
+    <string name="ajuste_creditos_desc">Proyectos usados, traducción y licencias.</string>
 </resources>

@@ -18,8 +18,10 @@
 #include <EGL/eglext.h>
 #include <android/log.h>
 #include <android/native_window_jni.h>
+#include <dlfcn.h>
 #include <pthread.h>
 #include <stdatomic.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -37,6 +39,7 @@ static int largura = 0, altura = 0;       /* protegidas por mutex */
 static int pedidoLiberar = 0;             /* ART pediu para soltar a janela */
 static int superficieAtiva = 0;           /* HotSpot tem EGLSurface sobre a janela */
 static atomic_int encerrar = 0;           /* Activity terminando */
+static float taxaPedida = 0.0f;           /* quadros por segundo que o jogo quer desenhar; 0 = sem preferência (mutex) */
 
 /* ---------- EGL (usado só pela thread de render da HotSpot) ---------- */
 
@@ -165,6 +168,28 @@ Java_io_github_michelplima_severedchains_Native_eventoToque(JNIEnv *env, jclass 
 
 /* ======================= lado HotSpot ======================= */
 
+/*
+ * Pede ao Android a taxa de atualização da tela para a janela (ex.: 120 Hz quando o jogo desenha a 120 FPS).
+ * ANativeWindow_setFrameRate é do Android 11 (API 30); o app aceita Android 9, então a função é procurada em
+ * tempo de execução. Chamar com o mutex travado.
+ */
+typedef int32_t (*FnSetFrameRate)(ANativeWindow *, float, int8_t);
+
+static void aplicarTaxaTravado(void) {
+  static FnSetFrameRate fn = NULL;
+  static int procurada = 0;
+  if(!procurada) {
+    procurada = 1;
+    void *lib = dlopen("libandroid.so", RTLD_NOW);
+    if(lib != NULL) fn = (FnSetFrameRate)dlsym(lib, "ANativeWindow_setFrameRate");
+    if(fn == NULL) LOGI("ANativeWindow_setFrameRate indisponível (Android < 11)");
+  }
+  if(fn == NULL || janela == NULL) return;
+  /* 0 = ANATIVEWINDOW_FRAME_RATE_COMPATIBILITY_DEFAULT */
+  const int32_t r = fn(janela, taxaPedida, 0);
+  LOGI("taxa da tela pedida: %.0f (resultado %d)", taxaPedida, r);
+}
+
 static jboolean criarSuperficieTravado(void) {
   /* mutex já travado; espera uma janela utilizável */
   while((janela == NULL || pedidoLiberar) && !atomic_load(&encerrar)) {
@@ -185,6 +210,7 @@ static jboolean criarSuperficieTravado(void) {
     return JNI_FALSE;
   }
   superficieAtiva = 1;
+  if(taxaPedida > 0.0f) aplicarTaxaTravado();
   return JNI_TRUE;
 }
 
@@ -306,6 +332,17 @@ Java_legend_core_platform_AndroidBridge_destroyContext(JNIEnv *env, jclass clazz
     eglDestroyContext(dpy, ctx);
     ctx = EGL_NO_CONTEXT;
   }
+}
+
+/** Taxa de quadros que o jogo quer desenhar (0 = sem preferência); vale também para as próximas janelas. */
+JNIEXPORT void JNICALL
+Java_legend_core_platform_AndroidBridge_setFrameRate(JNIEnv *env, jclass clazz, jfloat fps) {
+  (void)env;
+  (void)clazz;
+  pthread_mutex_lock(&mutex);
+  taxaPedida = fps > 0.0f ? fps : 0.0f;
+  aplicarTaxaTravado();
+  pthread_mutex_unlock(&mutex);
 }
 
 /** O contexto EGL está ativo nesta thread (o jogo só mexe em GL na thread de render). */
