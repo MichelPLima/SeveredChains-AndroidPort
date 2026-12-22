@@ -1,0 +1,210 @@
+From 0b19b92c0249877c168e1b6f81fef038977e9482 Mon Sep 17 00:00:00 2001
+From: MichelPLima <109321208+MichelPLima@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 17:07:36 -0300
+Subject: [PATCH] Dublagem dos golpes do disco traduzido (vozes do DRGN0 do
+ disco 1)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+A tradução PT-BR dubla os gritos de ataque, de ataque Dragoon e de
+transformação nos discos 1 e 2, mas o SECT/DRGN0.BIN vinha sempre do
+disco 4 (inglês). O arquivo continua vindo do disco 4, com os scripts
+que o Severed Chains corrige, e só as entradas de som (e as imagens de
+mesmo tamanho) vêm do disco mais antigo, lidas pela tabela dele porque a
+tradução reempacotou o arquivo. VERSION 6 refaz a extração uma vez.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../legend/game/unpacker/SharedDiscFiles.java | 112 +++++++++++++++++-
+ .../java/legend/game/unpacker/Unpacker.java   |   8 +-
+ 2 files changed, 113 insertions(+), 7 deletions(-)
+
+diff --git a/src/main/java/legend/game/unpacker/SharedDiscFiles.java b/src/main/java/legend/game/unpacker/SharedDiscFiles.java
+index 5a30534e8..87b173fc0 100644
+--- a/src/main/java/legend/game/unpacker/SharedDiscFiles.java
++++ b/src/main/java/legend/game/unpacker/SharedDiscFiles.java
+@@ -3,32 +3,136 @@ package legend.game.unpacker;
+ import org.apache.logging.log4j.LogManager;
+ import org.apache.logging.log4j.Logger;
+ 
++import java.nio.ByteBuffer;
++import java.nio.ByteOrder;
++import java.util.Arrays;
++import java.util.Map;
++import java.util.concurrent.ConcurrentHashMap;
+ import java.util.regex.Pattern;
+ 
+ /**
+  * Some files are on every disc. The file tree is built from disc 4 and the other discs only add what's missing, so a
+  * shared file always comes from disc 4.
+  *
+- * <p>The voiced scene tracks (XA/LODXA00-02) are the same on every retail disc, but the PT-BR fan translation dubs
+- * them on discs 1 and 2 while discs 3 and 4 stay in English. For these the earliest disc wins instead: with retail
+- * discs nothing changes, with translated discs 1/2 the dub is used.
++ * <p>Some shared files are the same on every retail disc, but the PT-BR fan translation changes them on discs 1 and 2
++ * while discs 3 and 4 stay in English:</p>
++ * <ul>
++ *   <li>The voiced scene tracks (XA/LODXA00-02): the earliest disc wins instead.</li>
++ *   <li>SECT/DRGN0.BIN: the battle voices (attack, Dragoon attack and transformation shouts) and some images. The file still
++ *   comes from disc 4, but those entries come from the earliest disc. Its scripts stay as on disc 4: Severed Chains
++ *   patches several of them and the translated ones no longer match.</li>
++ * </ul>
++ *
++ * <p>With retail discs nothing changes: the copies are the same on every disc.</p>
+  */
+ public final class SharedDiscFiles {
+   private static final Logger LOGGER = LogManager.getFormatterLogger(SharedDiscFiles.class);
+ 
+   private static final Pattern EARLIEST_DISC_WINS = Pattern.compile("^LODXA0[0-2]\\.XA$");
+ 
++  private static final String MERGED_FILE = "SECT/DRGN0.BIN";
++  /** DRGN0 entries taken from the earliest disc: sound banks (voices, any size) */
++  private static final int[][] MERGED_SOUNDS = {{752, 777}, {1166, 1167}, {1209, 1209}, {1290, 1330}, {1594, 1595}, {1693, 1693}, {1897, 2010}};
++  /** DRGN0 entries taken from the earliest disc: images (same size only, they go to fixed places in VRAM) */
++  private static final int[][] MERGED_IMAGES = {{4113, 4113}, {5695, 5695}, {5718, 5718}, {5723, 5735}, {6667, 6667}, {6669, 6673}, {7610, 7610}};
++
++  /** DRGN0.BIN of the earliest of discs 1-3, if any */
++  private static DirectoryEntry earliestDrgn0;
++  /** The entries of {@link #MERGED_FILE} to take from that disc */
++  private static final Map<Integer, byte[]> REPLACEMENTS = new ConcurrentHashMap<>();
++
+   private SharedDiscFiles() { }
+ 
++  /** Forgets the discs of a previous unpack */
++  public static void reset() {
++    earliestDrgn0 = null;
++    REPLACEMENTS.clear();
++  }
++
+   /** Adds an entry read from one disc to the merged tree, in place of {@code children().putIfAbsent} */
+   public static void add(final DirectoryEntry destination, final DirectoryEntry entry) {
+     final DirectoryEntry existing = destination.children().putIfAbsent(entry.name(), entry);
+ 
++    if(existing == null || entry.isDirectory() || existing.reader() != destination.reader() || entry.reader() == destination.reader()) {
++      return;
++    }
++
+     // The destination directory itself comes from the first disc read (disc 4): replace only what came from it, so the
+     // first of discs 1-3 to carry the file wins
+-    if(existing != null && !entry.isDirectory() && "XA".equals(destination.name()) && EARLIEST_DISC_WINS.matcher(entry.name()).matches() && existing.reader() == destination.reader() && entry.reader() != destination.reader()) {
++    if("XA".equals(destination.name()) && EARLIEST_DISC_WINS.matcher(entry.name()).matches()) {
+       destination.children().put(entry.name(), entry);
+       LOGGER.info("XA/%s: using the copy from an earlier disc", entry.name());
+     }
++
++    if("SECT".equals(destination.name()) && "DRGN0.BIN".equals(entry.name()) && earliestDrgn0 == null) {
++      earliestDrgn0 = entry;
++    }
++  }
++
++  /** Called with the data read for each file: for SECT/DRGN0.BIN, reads the voices and images of the earliest disc that differ */
++  public static byte[] read(final String filename, final byte[] data) {
++    final DirectoryEntry other = earliestDrgn0;
++
++    if(!MERGED_FILE.equals(filename) || other == null || data.length < 8 || readInt(data, 0) != MrgArchive.MAGIC) {
++      return data;
++    }
++
++    final int count = readInt(data, 4);
++    final int tableSize = 8 + count * 8;
++
++    final byte[] otherTable;
++    synchronized(other.reader()) {
++      otherTable = other.reader().readSectors(other.sector(), tableSize, false);
++    }
++
++    if(readInt(otherTable, 0) != MrgArchive.MAGIC || readInt(otherTable, 4) != count) {
++      LOGGER.warn("%s: the copies on the discs have different entries, keeping disc 4", filename);
++      return data;
++    }
++
++    // The translation repacked the file (the voices are longer), so each entry is read where the earliest disc has it
++    for(final int[][] ranges : new int[][][] {MERGED_SOUNDS, MERGED_IMAGES}) {
++      for(final int[] range : ranges) {
++        for(int i = range[0]; i <= range[1] && i < count; i++) {
++          final int offset = readInt(data, 8 + i * 8) * 0x800;
++          final int size = readInt(data, 8 + i * 8 + 4);
++          final int otherOffset = readInt(otherTable, 8 + i * 8) * 0x800;
++          final int otherSize = readInt(otherTable, 8 + i * 8 + 4);
++
++          if(size <= 0 || otherSize <= 0 || otherOffset < 0 || otherOffset + otherSize > other.length() || ranges == MERGED_IMAGES && size != otherSize) {
++            continue;
++          }
++
++          final byte[] entry;
++          synchronized(other.reader()) {
++            entry = other.reader().readSectors(other.sector() + otherOffset / 0x800, otherSize, false);
++          }
++
++          if(size != otherSize || offset < 0 || offset + size > data.length || !Arrays.equals(data, offset, offset + size, entry, 0, size)) {
++            REPLACEMENTS.put(i, entry);
++          }
++        }
++      }
++    }
++
++    LOGGER.info("%s: %d voice and image entries from an earlier disc", filename, REPLACEMENTS.size());
++    return data;
++  }
++
++  /** One entry of an MRG being unpacked: the copy from the earliest disc if {@link #read} found one */
++  public static FileData entry(final String path, final int index, final FileData data) {
++    if(MERGED_FILE.equals(path)) {
++      final byte[] replacement = REPLACEMENTS.remove(index);
++
++      if(replacement != null) {
++        return new FileData(replacement);
++      }
++    }
++
++    return data;
++  }
++
++  private static int readInt(final byte[] data, final int offset) {
++    return ByteBuffer.wrap(data, offset, 4).order(ByteOrder.LITTLE_ENDIAN).getInt();
+   }
+ }
+diff --git a/src/main/java/legend/game/unpacker/Unpacker.java b/src/main/java/legend/game/unpacker/Unpacker.java
+index d9fd75b6a..2ff542e9b 100644
+--- a/src/main/java/legend/game/unpacker/Unpacker.java
++++ b/src/main/java/legend/game/unpacker/Unpacker.java
+@@ -56,7 +56,8 @@ public final class Unpacker {
+   private static final Pattern ITEM_SCRIPT = Pattern.compile("^SECT/DRGN0.BIN/\\d+/1.*");
+ 
+   /** Update this any time we make a breaking change */
+-  private static final int VERSION = 5;
++  // 6: battle voices and images of SECT/DRGN0.BIN from the earliest disc (SharedDiscFiles); re-extract so translated discs 1/2 apply
++  private static final int VERSION = 6;
+ 
+   public static Path ROOT = Path.of(".", "files");
+   public static Path REPLACEMENTS = Path.of(".", "patches", "replacements");
+@@ -194,6 +195,7 @@ public final class Unpacker {
+       final long start = System.nanoTime();
+ 
+       final DirectoryEntry[] roots = new DirectoryEntry[4];
++      SharedDiscFiles.reset();
+       final DirectoryEntry root = loadRoot(readers[3], null);
+ 
+       for(int i = 0; i < roots.length - 1; i++) {
+@@ -520,7 +522,7 @@ public final class Unpacker {
+ 
+   private static FileData readFile(final String filename, final DirectoryEntry entry) throws IOException {
+     synchronized(entry.reader()) {
+-      final byte[] fileData = entry.reader().readSectors(entry.sector(), entry.length(), filename.endsWith(".IKI") || filename.endsWith(".XA"));
++      final byte[] fileData = SharedDiscFiles.read(filename, entry.reader().readSectors(entry.sector(), entry.length(), filename.endsWith(".IKI") || filename.endsWith(".XA")));
+ 
+       if(Config.lowMemoryUnpacker()) {
+         final Path path = ROOT.resolve("tmp").resolve(filename);
+@@ -604,7 +606,7 @@ public final class Unpacker {
+     int i = 0;
+     for(final MrgArchive.Entry entry : archive) {
+       if(!entry.virtual()) {
+-        transformations.addChild(node, Integer.toString(i), PtBrScriptMemory.slice(node, archive, i, entry));
++        transformations.addChild(node, Integer.toString(i), SharedDiscFiles.entry(node.fullPath, i, PtBrScriptMemory.slice(node, archive, i, entry)));
+       }
+ 
+       i++;
+-- 
+2.56.1.windows.2
+
