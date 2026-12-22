@@ -42,7 +42,7 @@ The log has the app version, device model, Android version and graphics driver, 
 - Severed Chains: Monoxide and contributors, AGPL-3.0.
 - This port: AGPL-3.0 ([LICENSE](LICENSE)). Every third-party component in the APK, with its license text, is listed in the app (launcher > Credits).
 - The Legend of Dragoon © Sony Interactive Entertainment.
-- Portuguese disc translation and dubbing: [Projeto Dragoon](https://projeto-dragoon.com.br). The Portuguese menu terms follow their translation.
+- Portuguese disc translation and dubbing: [Projeto Dragoon](https://projeto-dragoon.com.br). The Portuguese menu terms, including the place names on the world map and in saves, follow their translation.
 
 ---
 

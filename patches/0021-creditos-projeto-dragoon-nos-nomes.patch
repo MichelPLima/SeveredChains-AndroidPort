@@ -1,0 +1,49 @@
+From 1cfcfab48e034c1ab901e31b9aa116cc1a7f8144 Mon Sep 17 00:00:00 2001
+From: MichelPLima <109321208+MichelPLima@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 16:12:04 -0300
+Subject: [PATCH] =?UTF-8?q?Cr=C3=A9ditos=20do=20Projeto=20Dragoon=20nos=20?=
+ =?UTF-8?q?nomes=20de=20lugares?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+A ajuda da opção Idioma diz que os menus usam os termos e os nomes de
+lugares da tradução do Projeto Dragoon; comentário com o crédito também
+na seção de nomes dos saves do lod.pt_BR.lang.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ lang/core.pt_BR.lang | 2 +-
+ lang/lod.pt_BR.lang  | 3 ++-
+ 2 files changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/lang/core.pt_BR.lang b/lang/core.pt_BR.lang
+index e9e429d0c..6472b020a 100644
+--- a/lang/core.pt_BR.lang
++++ b/lang/core.pt_BR.lang
+@@ -313,7 +313,7 @@ lod_core.config.ignore_steam_input_mode.IGNORE_WHEN_GAMEPAD_USED=Ignorar ao usar
+ lod_core.config.ignore_steam_input_mode.NONE=Desligado (permite Steam Input)
+ lod_core.config.retail_font.label=Fonte
+ lod_core.config.language.label=Idioma (parcial)
+-lod_core.config.language.help=Menus traduzidos pelo port. Os diálogos em português vêm da tradução do Projeto Dragoon\n(projeto-dragoon.com.br): aplique os patches deles aos discos.\nPor enquanto só os discos 1 e 2 estão traduzidos; os discos 3 e 4 seguem em inglês.
++lod_core.config.language.help=Menus do port com os termos e nomes de lugares da tradução do Projeto Dragoon.\nOs diálogos em português vêm da tradução deles (projeto-dragoon.com.br):\naplique os patches deles aos discos.\nPor enquanto só os discos 1 e 2 estão traduzidos; os discos 3 e 4 seguem em inglês.
+ lod_core.config.show_fps.label=Mostrar FPS
+ 
+ # Shader config
+diff --git a/lang/lod.pt_BR.lang b/lang/lod.pt_BR.lang
+index 08f976358..431195641 100644
+--- a/lang/lod.pt_BR.lang
++++ b/lang/lod.pt_BR.lang
+@@ -850,7 +850,8 @@ lod.wmap.prompt.move=Viajar?
+ lod.wmap.prompt.no=Não
+ lod.wmap.prompt.yes=Sim
+ 
+-# Nomes de locais, capítulos e da campanha nos cartões de save e menus (ver SaveText)
++# Nomes de locais, capítulos e da campanha nos cartões de save e menus (ver SaveText). Nomes de lugares conforme os diálogos
++# da tradução do Projeto Dragoon (projeto-dragoon.com.br) quando aparecem neles
+ lod.names.ch_1_serdian_war=Cap.1 Guerra de Serdio
+ lod.names.ch_2_platinum_shadow=Cap.2 Sombra de Platina
+ lod.names.ch_3_fate_soul=Cap.3 Destino e Alma
+-- 
+2.56.1.windows.2
+

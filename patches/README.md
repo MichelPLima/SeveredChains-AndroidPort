@@ -30,5 +30,6 @@ Patches:
 | 0018 | Android: `Version.isRelease()` verdadeiro no Android (sem avisos "Leaked texture" na tela, FPS no título nem teclas de depuração em build local; os avisos seguem no log) | 4 |
 | 0019 | Saves: `SaveText` traduz na tela (chaves `lod.names.*`) locais, capítulos e "New Campaign" no cartão do save, nas listas e no menu principal; saves e pastas seguem com o nome em inglês; título "Load Game" pelo I18n | 4 |
 | 0020 | Mapa-múndi: faixa do continente por `LocalizedGfx` (`gfx/wmap/continent_N.<idioma>.png`) num quad próprio, acima da textura do pacote HD; imagens pt_BR geradas por `scripts/gerar-nomes-continente.py` (Noto Serif, OFL) | 4 |
+| 0021 | Créditos do Projeto Dragoon nos nomes de lugares: ajuda da opção Idioma e comentário no `lod.pt_BR.lang` | 4 |
 
 Diretório base configurável (`-Dsc.gameDir`): provavelmente desnecessário, porque o app faz `chdir` para a pasta do jogo antes de criar a JVM e o jogo usa caminhos relativos.
