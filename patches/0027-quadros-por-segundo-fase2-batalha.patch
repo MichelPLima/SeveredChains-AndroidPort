@@ -1,0 +1,1261 @@
+From 6286daadcfb43de7cc8f3bbd4eeaaff7e10a5b6a Mon Sep 17 00:00:00 2001
+From: MichelPLima <109321208+MichelPLima@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 15:23:12 -0300
+Subject: [PATCH] Quadros por segundo, fase 2: movimento suave na batalha
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+A batalha roda a 20 passos por segundo, e os quadros extras da opção
+60/120 FPS só repetiam o último passo. Agora mostram a câmera, os
+modelos 3D, o fundo, as partículas, as faíscas e os sprites em algum
+ponto entre os dois últimos passos. A lógica do jogo não muda: as
+posições são trocadas logo antes de desenhar o quadro, e a câmera volta
+ao lugar em seguida.
+
+- FrameInterpolator e BatchInterpolation guardam a pose de cada modelo
+  no último passo, fora do QueuedModel (os mods do pacote HD copiam os
+  campos dele um a um). PoseInterpolation gira pelo arco
+- ScriptState.render diz de quem é cada modelo, para seguir dois
+  inimigos iguais. Partículas, sprites e fundo são nomeados um a um
+- Câmera posta por um script longe de onde estava é corte de cena: não
+  desliza até lá
+- Menus, textos, medidores e a mira dos Adicionais não atrasam. O resto
+  aparece até um passo (50 ms) depois
+- -Dsc.interpolate=false volta a repetir o último passo
+
+Ficam para a fase 3 os efeitos que refazem a malha na tela a cada passo
+(rastro da arma, eletricidade, explosão do Adicional) e as outras cenas.
+
+A ajuda da opção dizia 30 passos por segundo no mapa: são 60.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ lang/core.pl.lang                             |   2 +-
+ lang/core.pt_BR.lang                          |   2 +-
+ .../core/renderer/BatchInterpolation.java     | 271 ++++++++++++++++++
+ .../core/renderer/FrameInterpolator.java      | 133 +++++++++
+ .../java/legend/core/renderer/FramePacer.java |  14 +
+ .../core/renderer/PoseInterpolation.java      | 146 ++++++++++
+ .../legend/core/renderer/QueuedModel.java     |   1 +
+ .../legend/core/renderer/RenderBatch.java     |   3 +
+ .../legend/core/renderer/RenderEngine.java    |  66 ++++-
+ .../java/legend/game/Scus94491BpeSegment.java |   1 +
+ src/main/java/legend/game/combat/Battle.java  |   3 +
+ .../effects/AdditionSparksEffect08.java       |   2 +
+ .../effects/BillboardSpriteEffect0c.java      |   3 +
+ .../combat/effects/ProjectileHitEffect14.java |   2 +
+ .../effects/SpriteWithTrailEffect30.java      |   8 +
+ .../game/combat/environment/BattleCamera.java |  12 +
+ .../game/combat/particles/LineParticle.java   |   2 +
+ .../game/combat/particles/PixelParticle.java  |   3 +
+ .../game/combat/particles/QuadParticle.java   |   4 +
+ .../game/combat/particles/TmdParticle.java    |   2 +
+ .../legend/game/scripting/ScriptState.java    |   3 +
+ src/main/resources/lod_core/lang/en.lang      |   2 +-
+ .../legend/core/renderer/FramePacerTest.java  |  25 ++
+ .../core/renderer/PoseInterpolationTest.java  | 100 +++++++
+ 24 files changed, 805 insertions(+), 5 deletions(-)
+ create mode 100644 src/main/java/legend/core/renderer/BatchInterpolation.java
+ create mode 100644 src/main/java/legend/core/renderer/FrameInterpolator.java
+ create mode 100644 src/main/java/legend/core/renderer/PoseInterpolation.java
+ create mode 100644 src/test/java/legend/core/renderer/PoseInterpolationTest.java
+
+diff --git a/lang/core.pl.lang b/lang/core.pl.lang
+index 0f8163812..81f5c5ef5 100644
+--- a/lang/core.pl.lang
++++ b/lang/core.pl.lang
+@@ -259,7 +259,7 @@ lod_core.config.reduce_motion_flashing.help=Ogranicza niektóre szybkie ruchy i
+ lod_core.config.frame_skip.label=Pomijanie klatek
+ lod_core.config.frame_skip.help=Pomija klatki, aby zwiększyć wydajność, gdy prędkość gry przekracza 1x.
+ lod_core.config.display_rate.label=Klatki na sekundę
+-lod_core.config.display_rate.help=Rysuje dodatkowe klatki między krokami gry; gra zachowuje oryginalną prędkość (30 kroków na sekundę na mapie, 20 w walce). Wersja testowa: dodatkowe klatki powtarzają ostatni obraz, płynny ruch pojawi się później. Tylko przy prędkości gry 1x.
++lod_core.config.display_rate.help=Rysuje dodatkowe klatki między krokami gry; gra zachowuje oryginalną prędkość (60 kroków na sekundę na mapach, 20 w walce). W walce kamera, postacie i większość efektów poruszają się płynnie; w pozostałych częściach gry dodatkowe klatki powtarzają ostatni obraz. Tylko przy prędkości gry 1x.
+ lod_core.config.display_rate.ORIGINAL=Oryginalna
+ lod_core.config.display_rate.FPS_60=60 FPS
+ lod_core.config.display_rate.FPS_120=120 FPS
+diff --git a/lang/core.pt_BR.lang b/lang/core.pt_BR.lang
+index 6472b020a..566d1597a 100644
+--- a/lang/core.pt_BR.lang
++++ b/lang/core.pt_BR.lang
+@@ -275,7 +275,7 @@ lod_core.config.reduce_motion_flashing.help=Reduz alguns movimentos rápidos e f
+ lod_core.config.frame_skip.label=Pular quadros
+ lod_core.config.frame_skip.help=Pula quadros para melhorar o desempenho quando a velocidade do jogo está acima de 1x.
+ lod_core.config.display_rate.label=Quadros por segundo
+-lod_core.config.display_rate.help=Desenha quadros extras entre os passos do jogo; o jogo continua na velocidade original (30 passos por segundo no mapa, 20 na batalha). Versão de teste: os quadros extras repetem a última imagem, o movimento suave vem depois. Só com a velocidade do jogo em 1x.
++lod_core.config.display_rate.help=Desenha quadros extras entre os passos do jogo; o jogo continua na velocidade original (60 passos por segundo nos mapas, 20 na batalha). Na batalha, a câmera, os personagens e a maioria dos efeitos se movem com suavidade; no resto do jogo, os quadros extras repetem a última imagem. Só com a velocidade do jogo em 1x.
+ lod_core.config.display_rate.ORIGINAL=Original
+ lod_core.config.display_rate.FPS_60=60 FPS
+ lod_core.config.display_rate.FPS_120=120 FPS
+diff --git a/src/main/java/legend/core/renderer/BatchInterpolation.java b/src/main/java/legend/core/renderer/BatchInterpolation.java
+new file mode 100644
+index 000000000..935760038
+--- /dev/null
++++ b/src/main/java/legend/core/renderer/BatchInterpolation.java
+@@ -0,0 +1,271 @@
++package legend.core.renderer;
++
++import legend.core.QueuePool;
++import org.joml.Matrix4f;
++
++import javax.annotation.Nullable;
++import java.util.ArrayList;
++import java.util.HashMap;
++import java.util.List;
++import java.util.Map;
++
++/**
++ * Remembers where each model of a render batch was on the last two game ticks, to draw it in between on the extra frames
++ * (see {@link FrameInterpolator}).
++ *
++ * <p>A model is recognized from one tick to the next by its mesh and its owner (the battle entity that queued it, see
++ * {@link RenderEngine#beginInterpolated}). Without an owner, a 3D model is only recognized if its mesh was used in a single
++ * place on both ticks.</p>
++ *
++ * <p>2D elements, and models whose mesh is rebuilt every tick, only take part if the game names them one by one
++ * ({@link RenderEngine#beginInterpolatedElement}): menus, text and gauges must not slide.</p>
++ *
++ * <p>This is kept out of {@link QueuedModel} on purpose: mods copy that class' fields one by one.</p>
++ */
++final class BatchInterpolation {
++  /** Index of the models that weren't named: they are recognized by their mesh, and 2D elements are left alone */
++  private static final int BY_MESH = -1;
++
++  /** World units per tick. Anything faster was moved to another place, not walked there. */
++  private static final float MAX_DISTANCE = 4000.0f;
++  /** Native pixels per tick for 2D elements */
++  private static final float MAX_ORTHO_DISTANCE = 100.0f;
++
++  /** By model sequence */
++  private final List<Object> owners = new ArrayList<>();
++  private int[] ownerIndices = new int[256];
++
++  private Object owner;
++  private Object element;
++  private int elementIndex;
++
++  private Map<Pose, Pose> current = new HashMap<>();
++  private Map<Pose, Pose> previous = new HashMap<>();
++  private PosePool currentPool = new PosePool();
++  private PosePool previousPool = new PosePool();
++
++  private final List<QueuedModel<?, ?>> entries = new ArrayList<>();
++  private final List<Pose> entryPoses = new ArrayList<>();
++
++  private final Matrix4f previousProjection = new Matrix4f();
++  private final Matrix4f currentProjection = new Matrix4f();
++  private boolean hasPreviousProjection;
++  private boolean hasProjection;
++
++  private final Matrix4f savedProjection = new Matrix4f();
++
++  void begin(final Object owner) {
++    this.owner = owner;
++  }
++
++  void end() {
++    this.owner = null;
++  }
++
++  void beginElement(final Object element, final int index) {
++    this.element = element;
++    this.elementIndex = index;
++  }
++
++  /** Back to the owner */
++  void endElement() {
++    this.element = null;
++  }
++
++  /** Called for every queued model */
++  void tag(final int sequence) {
++    while(this.owners.size() <= sequence) {
++      this.owners.add(null);
++    }
++
++    if(this.ownerIndices.length <= sequence) {
++      this.ownerIndices = java.util.Arrays.copyOf(this.ownerIndices, sequence * 2);
++    }
++
++    this.owners.set(sequence, this.element != null ? this.element : this.owner);
++    this.ownerIndices[sequence] = this.element != null ? this.elementIndex : BY_MESH;
++  }
++
++  /** Forgets everything (interpolation is off) */
++  void clear() {
++    this.entries.clear();
++    this.entryPoses.clear();
++    this.hasProjection = false;
++
++    if(!this.current.isEmpty() || !this.previous.isEmpty()) {
++      this.current.clear();
++      this.previous.clear();
++      // The poses reference the battle's models, let them go
++      this.currentPool = new PosePool();
++      this.previousPool = new PosePool();
++      this.owners.clear();
++    }
++  }
++
++  /** A game tick queued its models: what was current is now the previous tick */
++  void capture(final RenderBatch batch) {
++    final Map<Pose, Pose> map = this.previous;
++    this.previous = this.current;
++    this.current = map;
++    this.current.clear();
++
++    final PosePool pool = this.previousPool;
++    this.previousPool = this.currentPool;
++    this.currentPool = pool;
++    this.currentPool.used = 0;
++
++    this.entries.clear();
++    this.entryPoses.clear();
++
++    this.add(batch.modelPool, false);
++    this.add(batch.orthoPool, true);
++
++    this.previousProjection.set(this.currentProjection);
++    this.hasPreviousProjection = this.hasProjection;
++    this.currentProjection.set(batch.perspectiveProjection);
++    this.hasProjection = true;
++  }
++
++  private void add(final QueuePool<QueuedModel<?, ?>> pool, final boolean ortho) {
++    for(int i = 0; i < pool.size(); i++) {
++      final QueuedModel<?, ?> entry = pool.get(i);
++      // Mods may add entries of their own
++      final boolean tagged = entry.sequence < this.owners.size();
++      final Object owner = tagged ? this.owners.get(entry.sequence) : null;
++      final int index = tagged ? this.ownerIndices[entry.sequence] : BY_MESH;
++
++      if(ortho && index == BY_MESH) {
++        continue;
++      }
++
++      final Pose pose = this.currentPool.acquire();
++      pose.set(owner, index, index == BY_MESH ? entry.obj : null, ortho, entry.transforms);
++
++      final Pose existing = this.current.putIfAbsent(pose, pose);
++
++      if(existing == null) {
++        this.entries.add(entry);
++        this.entryPoses.add(pose);
++        continue;
++      }
++
++      this.currentPool.used--;
++
++      // Same mesh drawn twice in the same place is fine (mods add passes on top of the original model)
++      if(existing.transforms.equals(entry.transforms)) {
++        this.entries.add(entry);
++        this.entryPoses.add(existing);
++      } else {
++        existing.ambiguous = true;
++      }
++    }
++  }
++
++  /** Finds each model on the previous tick and keeps only the ones that moved */
++  void match() {
++    int count = 0;
++
++    for(int i = 0; i < this.entries.size(); i++) {
++      final Pose pose = this.entryPoses.get(i);
++
++      if(pose.moved(this.previous)) {
++        this.entries.set(count, this.entries.get(i));
++        this.entryPoses.set(count, pose);
++        count++;
++      }
++    }
++
++    this.entries.subList(count, this.entries.size()).clear();
++    this.entryPoses.subList(count, this.entryPoses.size()).clear();
++  }
++
++  /** The camera jumped to another angle: nothing moves smoothly on this tick */
++  void skip() {
++    this.entries.clear();
++    this.entryPoses.clear();
++    this.hasPreviousProjection = false;
++  }
++
++  int movingCount() {
++    return this.entries.size();
++  }
++
++  void apply(final RenderBatch batch, final float t) {
++    for(int i = 0; i < this.entries.size(); i++) {
++      this.entryPoses.get(i).interpolation.get(t, this.entries.get(i).transforms);
++    }
++
++    this.savedProjection.set(batch.perspectiveProjection);
++
++    if(this.hasPreviousProjection) {
++      this.previousProjection.lerp(this.savedProjection, t, batch.perspectiveProjection);
++    }
++  }
++
++  void restore(final RenderBatch batch) {
++    batch.perspectiveProjection.set(this.savedProjection);
++  }
++
++  private static final class PosePool {
++    private final List<Pose> poses = new ArrayList<>();
++    private int used;
++
++    private Pose acquire() {
++      if(this.used == this.poses.size()) {
++        this.poses.add(new Pose());
++      }
++
++      return this.poses.get(this.used++);
++    }
++  }
++
++  /** Where a model was on one tick. As a map key, identifies the model. */
++  private static final class Pose {
++    private Object owner;
++    private int index;
++    private Obj obj;
++    private boolean ortho;
++
++    private final Matrix4f transforms = new Matrix4f();
++    private boolean ambiguous;
++
++    private boolean matched;
++    private boolean moved;
++    private final PoseInterpolation interpolation = new PoseInterpolation();
++
++    private void set(@Nullable final Object owner, final int index, @Nullable final Obj obj, final boolean ortho, final Matrix4f transforms) {
++      this.owner = owner;
++      this.index = index;
++      this.obj = obj;
++      this.ortho = ortho;
++      this.transforms.set(transforms);
++      this.ambiguous = false;
++      this.matched = false;
++      this.moved = false;
++    }
++
++    private boolean moved(final Map<Pose, Pose> previousTick) {
++      if(!this.matched) {
++        this.matched = true;
++        final Pose previous = this.ambiguous ? null : previousTick.get(this);
++
++        if(previous != null && !previous.ambiguous && !previous.transforms.equals(this.transforms)) {
++          this.interpolation.set(previous.transforms, this.transforms);
++          this.moved = this.interpolation.distance() <= (this.ortho ? MAX_ORTHO_DISTANCE : MAX_DISTANCE);
++        }
++      }
++
++      return this.moved;
++    }
++
++    @Override
++    public int hashCode() {
++      return (System.identityHashCode(this.owner) * 31 + this.index) * 31 + System.identityHashCode(this.obj);
++    }
++
++    @Override
++    public boolean equals(final Object other) {
++      return other instanceof final Pose pose && pose.owner == this.owner && pose.index == this.index && pose.obj == this.obj && pose.ortho == this.ortho;
++    }
++  }
++}
+diff --git a/src/main/java/legend/core/renderer/FrameInterpolator.java b/src/main/java/legend/core/renderer/FrameInterpolator.java
+new file mode 100644
+index 000000000..092ed8ece
+--- /dev/null
++++ b/src/main/java/legend/core/renderer/FrameInterpolator.java
+@@ -0,0 +1,133 @@
++package legend.core.renderer;
++
++import legend.core.MathHelper;
++import org.joml.Matrix4f;
++
++import java.util.List;
++
++/**
++ * Smooth motion for the extra frames drawn between game ticks (display rate option above the tick rate, see
++ * {@link FramePacer}): each frame shows the camera and the 3D models somewhere between the last two ticks. The game logic
++ * doesn't know about it. The transforms are changed right before drawing a frame, and the camera is put back right after.
++ *
++ * <p>The picture is up to one tick late (50 ms in battle), because the next tick isn't known yet. The last frame before a
++ * tick shows the game exactly as it is. 2D elements, such as menus and the addition reticle, are never late.</p>
++ */
++final class FrameInterpolator {
++  /** -Dsc.interpolate=false repeats the last tick on the extra frames instead (to compare) */
++  private static final boolean ENABLED = !"false".equals(System.getProperty("sc.interpolate"));
++
++  /** If a script placed the camera and it turned or moved more than this in one tick, it's a cut to another angle */
++  private static final float CUT_ANGLE = MathHelper.PI / 12.0f;
++  private static final float CUT_DISTANCE = 1200.0f;
++  /** No camera move turns this much in one tick */
++  private static final float MAX_ANGLE = MathHelper.PI / 3.0f;
++
++  private boolean enabled;
++  private boolean cameraPlaced;
++
++  private boolean active;
++  private boolean hasView;
++  private boolean viewMoves;
++  private final Matrix4f currentView = new Matrix4f();
++  private final PoseInterpolation view = new PoseInterpolation();
++
++  private boolean applied;
++  private final Matrix4f savedView = new Matrix4f();
++
++  /** Set by the game for the scenes that support it */
++  void setEnabled(final boolean enabled) {
++    this.enabled = enabled && ENABLED;
++  }
++
++  /** A script put the camera somewhere, as opposed to moving it there little by little */
++  void cameraPlaced() {
++    this.cameraPlaced = true;
++  }
++
++  /** A game tick just ran and queued its models */
++  void capture(final boolean extraFrames, final RenderBatch mainBatch, final List<RenderBatch> batches, final Camera camera) {
++    final boolean placed = this.cameraPlaced;
++    this.cameraPlaced = false;
++    this.active = extraFrames && this.enabled;
++
++    if(!this.active) {
++      this.hasView = false;
++      mainBatch.interpolation.clear();
++
++      for(int i = 0; i < batches.size(); i++) {
++        batches.get(i).interpolation.clear();
++      }
++
++      return;
++    }
++
++    final boolean hadView = this.hasView;
++    this.viewMoves = false;
++    boolean cut = false;
++
++    if(hadView && !this.currentView.equals(camera.getView())) {
++      this.view.setView(this.currentView, camera.getView());
++      cut = isCut(placed, this.view.angle(), this.view.distance());
++      this.viewMoves = !cut;
++    }
++
++    this.currentView.set(camera.getView());
++    this.hasView = true;
++
++    this.capture(mainBatch, cut);
++
++    for(int i = 0; i < batches.size(); i++) {
++      this.capture(batches.get(i), cut);
++    }
++  }
++
++  private void capture(final RenderBatch batch, final boolean cut) {
++    batch.interpolation.capture(batch);
++
++    if(cut) {
++      batch.interpolation.skip();
++    } else {
++      batch.interpolation.match();
++    }
++  }
++
++  static boolean isCut(final boolean placed, final float angle, final float distance) {
++    return angle > MAX_ANGLE || placed && (angle > CUT_ANGLE || distance > CUT_DISTANCE);
++  }
++
++  /** @param t how far this frame is between the last two ticks, 1 = the last tick */
++  void apply(final float t, final RenderBatch mainBatch, final List<RenderBatch> batches, final Camera camera) {
++    if(!this.active) {
++      return;
++    }
++
++    this.applied = true;
++    this.savedView.set(camera.getView());
++
++    if(this.viewMoves) {
++      this.view.getView(t, camera.getView());
++    }
++
++    mainBatch.interpolation.apply(mainBatch, t);
++
++    for(int i = 0; i < batches.size(); i++) {
++      batches.get(i).interpolation.apply(batches.get(i), t);
++    }
++  }
++
++  /** The frame was drawn: the game gets its own camera back */
++  void restore(final RenderBatch mainBatch, final List<RenderBatch> batches, final Camera camera) {
++    if(!this.applied) {
++      return;
++    }
++
++    this.applied = false;
++    camera.getView().set(this.savedView);
++    mainBatch.interpolation.restore(mainBatch);
++
++    for(int i = 0; i < batches.size(); i++) {
++      batches.get(i).interpolation.restore(batches.get(i));
++    }
++  }
++}
+diff --git a/src/main/java/legend/core/renderer/FramePacer.java b/src/main/java/legend/core/renderer/FramePacer.java
+index 185afb962..68bbcbc10 100644
+--- a/src/main/java/legend/core/renderer/FramePacer.java
++++ b/src/main/java/legend/core/renderer/FramePacer.java
+@@ -81,4 +81,18 @@ public class FramePacer {
+ 
+     return false;
+   }
++
++  /**
++   * How far the frame being drawn is from the previous tick (close to 0) to the last one (1). Every frame moves the same
++   * amount and the last one before the next tick is at 1. Call after {@link #shouldTick} with the same time.
++   */
++  public float getProgress(final long now) {
++    if(!this.isActive() || !this.started) {
++      return 1.0f;
++    }
++
++    final long tickNanos = SECOND / this.tickRate;
++    final long sinceTick = now - (this.nextTick - tickNanos);
++    return Math.clamp((float)(sinceTick + this.averageFrame) / tickNanos, 0.0f, 1.0f);
++  }
+ }
+diff --git a/src/main/java/legend/core/renderer/PoseInterpolation.java b/src/main/java/legend/core/renderer/PoseInterpolation.java
+new file mode 100644
+index 000000000..100cc32de
+--- /dev/null
++++ b/src/main/java/legend/core/renderer/PoseInterpolation.java
+@@ -0,0 +1,146 @@
++package legend.core.renderer;
++
++import org.joml.Math;
++import org.joml.Matrix3f;
++import org.joml.Matrix4f;
++import org.joml.Matrix4fc;
++import org.joml.Quaternionf;
++import org.joml.Vector3f;
++
++/**
++ * Interpolates between two affine transforms. The rotation follows the arc and the rest (scale, shear, mirroring) goes in a
++ * straight line, so a limb swinging fast doesn't shrink halfway like it would if the matrices were just averaged. The result
++ * is exact at both ends.
++ */
++final class PoseInterpolation {
++  private static final float EPSILON = 1.0e-6f;
++
++  private final Quaternionf rotation0 = new Quaternionf();
++  private final Quaternionf rotation1 = new Quaternionf();
++  /** What is left of each matrix without its rotation */
++  private final Matrix3f stretch0 = new Matrix3f();
++  private final Matrix3f stretch1 = new Matrix3f();
++  final Vector3f position0 = new Vector3f();
++  final Vector3f position1 = new Vector3f();
++
++  private final Matrix4f from = new Matrix4f();
++  private final Matrix4f to = new Matrix4f();
++
++  /** False if one of the matrices has no usable rotation (flattened to a plane or a point) */
++  private boolean rotates;
++
++  private final Quaternionf rotation = new Quaternionf();
++  private final Matrix3f linear = new Matrix3f();
++  private final Matrix3f stretch = new Matrix3f();
++  private final Vector3f position = new Vector3f();
++  private final Vector3f x = new Vector3f();
++  private final Vector3f y = new Vector3f();
++  private final Vector3f z = new Vector3f();
++
++  void set(final Matrix4fc from, final Matrix4fc to) {
++    this.from.set(from);
++    this.to.set(to);
++    this.from.getTranslation(this.position0);
++    this.to.getTranslation(this.position1);
++
++    this.rotates = this.split(this.from, this.rotation0, this.stretch0) && this.split(this.to, this.rotation1, this.stretch1);
++
++    // One of them is mirrored: going from one to the other would turn the model inside out
++    if(this.rotates && this.stretch0.m22 * this.stretch1.m22 < 0.0f) {
++      this.rotates = false;
++    }
++  }
++
++  /** Same as {@link #set}, but for a view matrix: moves the camera's position instead of the matrix's translation */
++  void setView(final Matrix4fc from, final Matrix4fc to) {
++    this.set(from, to);
++    cameraPosition(from, this.position0);
++    cameraPosition(to, this.position1);
++  }
++
++  private static void cameraPosition(final Matrix4fc view, final Vector3f out) {
++    view.invertAffine(new Matrix4f()).getTranslation(out);
++  }
++
++  /** matrix = rotation * stretch */
++  private boolean split(final Matrix4f matrix, final Quaternionf rotation, final Matrix3f stretch) {
++    matrix.getColumn(0, this.x);
++    matrix.getColumn(1, this.y);
++
++    final float lengthX = this.x.length();
++    if(!(lengthX > EPSILON)) {
++      return false;
++    }
++
++    this.x.div(lengthX);
++    final float scaleY = this.y.length();
++    this.y.fma(-this.x.dot(this.y), this.x);
++
++    final float lengthY = this.y.length();
++    if(!(lengthY > scaleY * EPSILON) || !(lengthY > EPSILON)) {
++      return false;
++    }
++
++    this.y.div(lengthY);
++    this.x.cross(this.y, this.z);
++
++    this.linear.set(this.x, this.y, this.z);
++    rotation.setFromNormalized(this.linear);
++    this.linear.transpose().mul(matrix.get3x3(this.stretch), stretch);
++    return Math.abs(stretch.m22) > EPSILON;
++  }
++
++  float distance() {
++    return this.position0.distance(this.position1);
++  }
++
++  /** Radians, 0 to PI. 0 if the rotation can't be separated. */
++  float angle() {
++    if(!this.rotates) {
++      return 0.0f;
++    }
++
++    return 2.0f * (float)java.lang.Math.acos(java.lang.Math.min(1.0f, java.lang.Math.abs(this.rotation0.dot(this.rotation1))));
++  }
++
++  /** @param t 0 = from, 1 = to */
++  Matrix4f get(final float t, final Matrix4f out) {
++    if(t >= 1.0f) {
++      return out.set(this.to);
++    }
++
++    if(t <= 0.0f) {
++      return out.set(this.from);
++    }
++
++    if(!this.rotates) {
++      return this.from.lerp(this.to, t, out);
++    }
++
++    this.linear(t);
++    this.position0.lerp(this.position1, t, this.position);
++    return out.set(this.linear).setTranslation(this.position);
++  }
++
++  /** Counterpart of {@link #setView} */
++  Matrix4f getView(final float t, final Matrix4f out) {
++    if(t >= 1.0f || !this.rotates) {
++      return out.set(this.to);
++    }
++
++    if(t <= 0.0f) {
++      return out.set(this.from);
++    }
++
++    this.linear(t);
++    this.position0.lerp(this.position1, t, this.position).negate();
++    this.linear.transform(this.position);
++    return out.set(this.linear).setTranslation(this.position);
++  }
++
++  private void linear(final float t) {
++    this.rotation0.slerp(this.rotation1, t, this.rotation);
++    this.stretch0.lerp(this.stretch1, t, this.stretch);
++    this.rotation.get(this.linear).mul(this.stretch);
++  }
++}
+diff --git a/src/main/java/legend/core/renderer/QueuedModel.java b/src/main/java/legend/core/renderer/QueuedModel.java
+index c6dc2d0e1..e2df1dcae 100644
+--- a/src/main/java/legend/core/renderer/QueuedModel.java
++++ b/src/main/java/legend/core/renderer/QueuedModel.java
+@@ -165,6 +165,7 @@ public abstract class QueuedModel<Options extends ShaderOptionsBase, T extends Q
+   void acquire(final Obj obj, final int sequence) {
+     this.obj = obj;
+     this.sequence = sequence;
++    this.batch.interpolation.tag(sequence);
+     this.screenspaceOffset.zero();
+     this.colour.set(1.0f, 1.0f, 1.0f);
+     this.clutOverride.zero();
+diff --git a/src/main/java/legend/core/renderer/RenderBatch.java b/src/main/java/legend/core/renderer/RenderBatch.java
+index 1e6b2c479..ed05e93b1 100644
+--- a/src/main/java/legend/core/renderer/RenderBatch.java
++++ b/src/main/java/legend/core/renderer/RenderBatch.java
+@@ -42,6 +42,9 @@ public class RenderBatch {
+   public final QueuePool<QueuedModel<?, ?>> modelPool;
+   public final QueuePool<QueuedModel<?, ?>> orthoPool;
+ 
++  /** Smooth motion on the extra frames (display rate option) */
++  final BatchInterpolation interpolation = new BatchInterpolation();
++
+   public RenderBatch(final RenderEngine engine, final FloatBuffer lightingBuffer) {
+     this.engine = engine;
+     this.modelPool = this.makePool(lightingBuffer);
+diff --git a/src/main/java/legend/core/renderer/RenderEngine.java b/src/main/java/legend/core/renderer/RenderEngine.java
+index 974dea129..bd4872f01 100644
+--- a/src/main/java/legend/core/renderer/RenderEngine.java
++++ b/src/main/java/legend/core/renderer/RenderEngine.java
+@@ -325,6 +325,10 @@ public class RenderEngine {
+   private int displayRate;
+   /** Extra frames are drawn between ticks (display rate above the tick rate, normal game speed) */
+   private boolean extraFrames;
++  /** Smooth motion on the extra frames */
++  private final FrameInterpolator interpolator = new FrameInterpolator();
++  /** The game queued a new set of models since the last drawn frame */
++  private boolean modelsQueued;
+   /** This frame runs a game tick; false = an extra frame that draws the last tick again */
+   private boolean tickFrame = true;
+   /** The last tick's batches are kept for the extra frames and cleared right before the next tick */
+@@ -487,6 +491,40 @@ public class RenderEngine {
+     }
+   }
+ 
++  /** Moves the camera and the 3D models smoothly on the extra frames (scenes that weren't adapted repeat the last tick) */
++  public void setInterpolation(final boolean enabled) {
++    this.interpolator.setEnabled(enabled);
++  }
++
++  /** The camera was put somewhere instead of moving there: if it's far, the extra frames cut to it instead of flying over */
++  public void cameraPlaced() {
++    this.interpolator.cameraPlaced();
++  }
++
++  /**
++   * Tells which object the 3D models queued from now on belong to, until {@link #endInterpolated}. The extra frames need it
++   * to follow each one from tick to tick when several objects share a mesh (two identical monsters, their shadows).
++   */
++  public void beginInterpolated(final Object owner) {
++    this.mainBatch.interpolation.begin(owner);
++  }
++
++  public void endInterpolated() {
++    this.mainBatch.interpolation.end();
++  }
++
++  /**
++   * Names the next queued model, until {@link #endInterpolatedElement}. For what {@link #beginInterpolated} can't follow: 2D
++   * elements that move with the 3D scene, copies of the same mesh from a single owner, and meshes rebuilt every tick.
++   */
++  public void beginInterpolatedElement(final Object owner, final int index) {
++    this.mainBatch.interpolation.beginElement(owner, index);
++  }
++
++  public void endInterpolatedElement() {
++    this.mainBatch.interpolation.endElement();
++  }
++
+   /** False on the extra frames, which draw the last game tick again (input from this frame stays for the next tick) */
+   public boolean isTickFrame() {
+     return this.tickFrame;
+@@ -659,7 +697,8 @@ public class RenderEngine {
+       }
+ 
+       // Extra frames (display rate above the tick rate) only draw the last tick again
+-      this.tickFrame = !this.extraFrames || this.paused || this.togglePause || this.frameAdvance || this.frameAdvanceSingle || this.framePacer.shouldTick(System.nanoTime());
++      final long frameStart = System.nanoTime();
++      this.tickFrame = !this.extraFrames || this.paused || this.togglePause || this.frameAdvance || this.frameAdvanceSingle || this.framePacer.shouldTick(frameStart);
+ 
+       // The last tick's batches were kept for the extra frames: clear them now, before the game queues the next tick
+       if(this.tickFrame && this.pendingReset) {
+@@ -752,6 +791,14 @@ public class RenderEngine {
+         if(this.frameSkipIndex == 0) {
+           this.api.clear(true, false, false);
+ 
++          if(this.modelsQueued) {
++            this.modelsQueued = false;
++            this.sortBatches();
++            this.interpolator.capture(this.extraFrames && !this.paused, this.mainBatch, this.batches, this.camera3d);
++          }
++
++          this.interpolator.apply(this.framePacer.getProgress(frameStart), this.mainBatch, this.batches, this.camera3d);
++
+           // Render batches
+           for(int i = 0; i < this.batches.size(); i++) {
+             final RenderBatch batch = this.batches.get(i);
+@@ -759,6 +806,8 @@ public class RenderEngine {
+           }
+ 
+           this.renderBatch(this.mainBatch);
++
++          this.interpolator.restore(this.mainBatch, this.batches, this.camera3d);
+         }
+ 
+         this.api.wireframe(false);
+@@ -978,18 +1027,31 @@ public class RenderEngine {
+ 
+     // Run game callback
+     this.renderCallback.run();
++    this.modelsQueued = true;
+ 
+     // Upload CLUT animations
+     this.clutAnimationBuffer.put(this.clutAnimationBufferIndex, -1);
+     this.clutAnimationUniform.set(this.clutAnimationBuffer);
+   }
+ 
+-  private void renderBatch(final RenderBatch batch) {
++  private void sortBatches() {
++    for(int i = 0; i < this.batches.size(); i++) {
++      this.sortBatch(this.batches.get(i));
++    }
++
++    this.sortBatch(this.mainBatch);
++  }
++
++  private void sortBatch(final RenderBatch batch) {
+     if(batch.needsSorting) {
+       this.sortPerspectivePool(batch.modelPool);
+       this.sortOrthoPool(batch.orthoPool);
+       batch.needsSorting = false;
+     }
++  }
++
++  private void renderBatch(final RenderBatch batch) {
++    this.sortBatch(batch);
+ 
+     this.api.initBatch(batch);
+     this.api.clear(false, true, false);
+diff --git a/src/main/java/legend/game/Scus94491BpeSegment.java b/src/main/java/legend/game/Scus94491BpeSegment.java
+index e85f369df..cc53dfb5d 100644
+--- a/src/main/java/legend/game/Scus94491BpeSegment.java
++++ b/src/main/java/legend/game/Scus94491BpeSegment.java
+@@ -153,6 +153,7 @@ public final class Scus94491BpeSegment {
+     final int hz = 60 / frames * Config.getGameSpeedMultiplier();
+     RENDERER.setDisplayRate(CONFIG.getConfig(CoreMod.DISPLAY_RATE_CONFIG.get()).hz);
+     RENDERER.setTickRate(hz);
++    RENDERER.setInterpolation(currentEngineState_8004dd04 instanceof Battle);
+     PLATFORM.setInputTickRate(hz);
+ 
+     loadQueuedOverlay();
+diff --git a/src/main/java/legend/game/combat/Battle.java b/src/main/java/legend/game/combat/Battle.java
+index 26851fa3a..a13f5d910 100644
+--- a/src/main/java/legend/game/combat/Battle.java
++++ b/src/main/java/legend/game/combat/Battle.java
+@@ -2652,10 +2652,13 @@ public class Battle extends EngineState<Battle> {
+ 
+       for(int i = -1; i < segments + 1; i++) {
+         battlePreloadedEntities_1f8003f4.skyboxTransforms.transfer.set(-totalWidth / 2.0f + i * mcq.screenWidth_14 + x0, y, 60000.0f);
++        RENDERER.beginInterpolatedElement(battlePreloadedEntities_1f8003f4.skyboxObj, i + 1);
+         RENDERER.queueOrthoModel(battlePreloadedEntities_1f8003f4.skyboxObj, battlePreloadedEntities_1f8003f4.skyboxTransforms, QueuedModelStandard.class)
+           .monochrome(this.mcqColour_800fa6dc / 128.0f);
+       }
+ 
++      RENDERER.endInterpolatedElement();
++
+       //LAB_800c89d4
+       if(mcq.magic_00 != McqHeader.MAGIC_1) {
+         //LAB_800c89f8
+diff --git a/src/main/java/legend/game/combat/effects/AdditionSparksEffect08.java b/src/main/java/legend/game/combat/effects/AdditionSparksEffect08.java
+index 8943c2c93..d2e0e0330 100644
+--- a/src/main/java/legend/game/combat/effects/AdditionSparksEffect08.java
++++ b/src/main/java/legend/game/combat/effects/AdditionSparksEffect08.java
+@@ -127,9 +127,11 @@ public class AdditionSparksEffect08 implements Effect<EffectManagerParams.VoidTy
+           start.y += GPU.getOffsetY();
+           end.x += GPU.getOffsetX();
+           end.y += GPU.getOffsetY();
++          RENDERER.beginInterpolatedElement(inst, 0);
+           RENDERER.queueLine(this.spark, this.transforms, (s7 + a3) * 4.0f, start, end)
+             .translucency(Translucency.B_PLUS_F)
+             .colour((inst.r_40 >>> 8) / 255.0f, (inst.g_42 >>> 8) / 255.0f, (inst.b_44 >>> 8) / 255.0f);
++          RENDERER.endInterpolatedElement();
+         }
+ 
+         //LAB_800d0ca0
+diff --git a/src/main/java/legend/game/combat/effects/BillboardSpriteEffect0c.java b/src/main/java/legend/game/combat/effects/BillboardSpriteEffect0c.java
+index f96f2a8d9..204439fbf 100644
+--- a/src/main/java/legend/game/combat/effects/BillboardSpriteEffect0c.java
++++ b/src/main/java/legend/game/combat/effects/BillboardSpriteEffect0c.java
+@@ -6,6 +6,7 @@ import legend.game.combat.SEffe;
+ import legend.game.combat.deff.DeffPart;
+ import legend.game.scripting.ScriptState;
+ 
++import static legend.core.GameEngine.RENDERER;
+ import static legend.game.combat.Battle.deffManager_800c693c;
+ import static legend.game.combat.SEffe.calculateEffectTransforms;
+ 
+@@ -24,7 +25,9 @@ public class BillboardSpriteEffect0c extends SpriteWithTrailEffect30.Sub impleme
+ 
+     final MV transformMatrix = new MV();
+     calculateEffectTransforms(transformMatrix, manager);
++    RENDERER.beginInterpolatedElement(this, 0);
+     SEffe.renderBillboardSpriteEffect(this.metrics_04, manager.params_10, transformMatrix);
++    RENDERER.endInterpolatedElement();
+   }
+ 
+   @Override
+diff --git a/src/main/java/legend/game/combat/effects/ProjectileHitEffect14.java b/src/main/java/legend/game/combat/effects/ProjectileHitEffect14.java
+index a667ead95..78f20b0ef 100644
+--- a/src/main/java/legend/game/combat/effects/ProjectileHitEffect14.java
++++ b/src/main/java/legend/game/combat/effects/ProjectileHitEffect14.java
+@@ -133,10 +133,12 @@ public class ProjectileHitEffect14 implements Effect<EffectManagerParams.VoidTyp
+             }
+ 
+             //LAB_800d0444
++            RENDERER.beginInterpolatedElement(s4, 0);
+             RENDERER.queueLine(this.obj, this.transforms, s1_0 + a2_0, screenVert[0], screenVert[1])
+               .translucency(Translucency.B_PLUS_F)
+               .colour((s4.r_34 >>> 8) / 255.0f, (s4.g_36 >>> 8) / 255.0f, (s4.b_38 >>> 8) / 255.0f)
+               .screenspaceOffset(GPU.getOffsetX(), GPU.getOffsetY());
++            RENDERER.endInterpolatedElement();
+           }
+ 
+           //LAB_800d0460
+diff --git a/src/main/java/legend/game/combat/effects/SpriteWithTrailEffect30.java b/src/main/java/legend/game/combat/effects/SpriteWithTrailEffect30.java
+index 885861e7a..cda8df623 100644
+--- a/src/main/java/legend/game/combat/effects/SpriteWithTrailEffect30.java
++++ b/src/main/java/legend/game/combat/effects/SpriteWithTrailEffect30.java
+@@ -8,6 +8,7 @@ import org.joml.Vector3i;
+ 
+ import java.util.Arrays;
+ 
++import static legend.core.GameEngine.RENDERER;
+ import static legend.game.Graphics.tmdGp0Tpage_1f8003ec;
+ import static legend.game.Graphics.zOffset_1f8003e8;
+ import static legend.game.combat.SEffe.FUN_800e61e4;
+@@ -68,6 +69,10 @@ public class SpriteWithTrailEffect30 implements Effect<EffectManagerParams.Colou
+       final MV transformMatrix = new MV();
+       calculateEffectTransforms(transformMatrix, manager);
+ 
++      // The sprite, then each copy on its trail
++      int element = 0;
++      RENDERER.beginInterpolatedElement(this, element++);
++
+       final int type = this.effectFlag_04 & 0xff00_0000;
+       if(type == 0x300_0000) {
+         final TmdSpriteEffect10 sprite = (TmdSpriteEffect10)this.subEffect_1c;
+@@ -168,6 +173,7 @@ public class SpriteWithTrailEffect30 implements Effect<EffectManagerParams.Colou
+             //LAB_80119378
+             transformMatrix.transfer.set(x, y, z);
+             transformMatrix.scaleLocal(effectParams.scale_16);
++            RENDERER.beginInterpolatedElement(this, element++);
+ 
+             if(type == 0x300_0000) {
+               //LAB_801193f0
+@@ -188,6 +194,8 @@ public class SpriteWithTrailEffect30 implements Effect<EffectManagerParams.Colou
+           FUN_800e62a8();
+         }
+       }
++
++      RENDERER.endInterpolatedElement();
+     }
+ 
+     //LAB_80119454
+diff --git a/src/main/java/legend/game/combat/environment/BattleCamera.java b/src/main/java/legend/game/combat/environment/BattleCamera.java
+index a410f0000..ba7865442 100644
+--- a/src/main/java/legend/game/combat/environment/BattleCamera.java
++++ b/src/main/java/legend/game/combat/environment/BattleCamera.java
+@@ -24,6 +24,7 @@ import javax.annotation.Nullable;
+ 
+ import static legend.core.GameEngine.CONFIG;
+ import static legend.core.GameEngine.GTE;
++import static legend.core.GameEngine.RENDERER;
+ import static legend.game.Graphics.GsSetRefView2L;
+ import static legend.game.Graphics.setProjectionPlaneDistance;
+ import static legend.game.Scus94491BpeSegment.simpleRand;
+@@ -155,6 +156,9 @@ public class BattleCamera {
+ 
+   private boolean useCameraWobble_800fabb8;
+ 
++  /** A script put the camera somewhere since the last update, instead of moving it little by little */
++  private boolean placed;
++
+   private static final IntList playerCameraAngles = IntList.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 83, 84);
+   private static final IntList sideCameraAngles = IntList.of(20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 39, 85, 86, 87, 88, 89, 90, 91, 92);
+   private static final IntList enemyCameraAngles = IntList.of(40, 41, 42, 43, 44, 45, 46, 47, 95, 96, 97, 99);
+@@ -1045,6 +1049,12 @@ public class BattleCamera {
+     }
+ 
+     GsSetRefView2L(this.rview2_00);
++
++    if(this.placed) {
++      this.placed = false;
++      RENDERER.cameraPlaced();
++    }
++
+     this.wobbleCamera();
+     this.tickProjectionPlaneChange();
+   }
+@@ -1665,6 +1675,7 @@ public class BattleCamera {
+   public void cameraSetViewpoint(final int index, final float x, final float y, final float z, final BattleObject bobj) {
+     LOGGER.info(CAMERA, "[CAMERA] Array=_800fabbc, FUN index=%d, x=%f, y=%f, z=%f, bobj=%s", index, x, y, z, bobj);
+     this.viewpointSetFromScriptMethods_800fabbc[index].accept(x, y, z, bobj);
++    this.placed = true;
+     this.viewpointCallbackIndex_fc = index;
+   }
+ 
+@@ -1804,6 +1815,7 @@ public class BattleCamera {
+   public void cameraSetRefpoint(final int index, final float x, final float y, final float z, final BattleObject bobj) {
+     LOGGER.info(CAMERA, "[CAMERA] Array=_800fabdc, FUN index=%d, x=%f, y=%f, z=%f, bobj=%s", index, x, y, z, bobj);
+     this.refpointSetFromScriptMethods_800fabdc[index].accept(x, y, z, bobj);
++    this.placed = true;
+     this.refpointCallbackIndex_88 = index;
+   }
+ 
+diff --git a/src/main/java/legend/game/combat/particles/LineParticle.java b/src/main/java/legend/game/combat/particles/LineParticle.java
+index bebc38b76..0dfbe00e2 100644
+--- a/src/main/java/legend/game/combat/particles/LineParticle.java
++++ b/src/main/java/legend/game/combat/particles/LineParticle.java
+@@ -117,7 +117,9 @@ public class LineParticle extends ParticleEffectData98 {
+               particleMetrics.colour1_44.set(colour.x, colour.y, colour.z);
+ 
+               FUN_800cfc20(inst.managerRotation_68, inst.managerTranslation_2c, inst.subParticlePositionsArray_44[k], particleMetrics.p1);
++              RENDERER.beginInterpolatedElement(inst, k);
+               this.renderLineParticles(manager, particleMetrics);
++              RENDERER.endInterpolatedElement();
+               particleMetrics.p0.set(particleMetrics.p1);
+             }
+           }
+diff --git a/src/main/java/legend/game/combat/particles/PixelParticle.java b/src/main/java/legend/game/combat/particles/PixelParticle.java
+index b0dd78311..7e740623d 100644
+--- a/src/main/java/legend/game/combat/particles/PixelParticle.java
++++ b/src/main/java/legend/game/combat/particles/PixelParticle.java
+@@ -59,6 +59,7 @@ public class PixelParticle extends ParticleEffectData98 {
+ 
+           //LAB_800fdf44
+           this.mv.transfer.set(ref.x + GPU.getOffsetX(), ref.y + GPU.getOffsetY(), (z + manager.params_10.z_22) * 4.0f);
++          RENDERER.beginInterpolatedElement(inst, 0);
+           RENDERER.queueOrthoModel(RENDERER.opaqueQuad, this.mv, QueuedModelStandard.class)
+             .translucency(Translucency.B_PLUS_F)
+             .colour(colour);
+@@ -66,6 +67,8 @@ public class PixelParticle extends ParticleEffectData98 {
+       }
+     }
+ 
++    RENDERER.endInterpolatedElement();
++
+     //LAB_800fdfe8
+     if(this.scaleOrUseEffectAcceleration_6c) {
+       this.effectAcceleration_70.mul(this.scaleParticleAcceleration_80);
+diff --git a/src/main/java/legend/game/combat/particles/QuadParticle.java b/src/main/java/legend/game/combat/particles/QuadParticle.java
+index 2719176a8..a03029628 100644
+--- a/src/main/java/legend/game/combat/particles/QuadParticle.java
++++ b/src/main/java/legend/game/combat/particles/QuadParticle.java
+@@ -160,6 +160,7 @@ public class QuadParticle extends ParticleEffectData98 {
+ 
+           //LAB_800fe548
+           this.transforms.transfer.z = (instZ + effectZ) * 4.0f;
++          RENDERER.beginInterpolatedElement(inst, 0);
+           RENDERER.queueOrthoModel(this.obj, this.transforms, QueuedModelStandard.class)
+             .screenspaceOffset(GPU.getOffsetX(), GPU.getOffsetY())
+             .colour(colour);
+@@ -187,6 +188,7 @@ public class QuadParticle extends ParticleEffectData98 {
+               //LAB_800fe644
+               //LAB_800fe78c
+               particleSub.transforms.transfer.z = instZ + effectZ;
++              RENDERER.beginInterpolatedElement(inst, k + 1);
+               final QueuedModelStandard model = RENDERER.queueOrthoModel(this.obj, particleSub.transforms, QueuedModelStandard.class)
+                 .screenspaceOffset(GPU.getOffsetX(), GPU.getOffsetY())
+                 .colour(colour);
+@@ -203,6 +205,8 @@ public class QuadParticle extends ParticleEffectData98 {
+       //LAB_800fe7b8
+     }
+ 
++    RENDERER.endInterpolatedElement();
++
+     //LAB_800fe7ec
+     if(this.scaleOrUseEffectAcceleration_6c) {
+       this.effectAcceleration_70.mul(this.scaleParticleAcceleration_80);
+diff --git a/src/main/java/legend/game/combat/particles/TmdParticle.java b/src/main/java/legend/game/combat/particles/TmdParticle.java
+index 17aaf3e51..cbae90f21 100644
+--- a/src/main/java/legend/game/combat/particles/TmdParticle.java
++++ b/src/main/java/legend/game/combat/particles/TmdParticle.java
+@@ -203,7 +203,9 @@ public class TmdParticle extends ParticleEffectData98 {
+         particleMetrics.rotation_38.set(inst.spriteRotation_70).add(inst.managerRotation_68);
+         particleMetrics.colour0_40.set(colour.x, colour.y, colour.z);
+         particleMetrics.colour1_44.set(0, 0, 0);
++        RENDERER.beginInterpolatedElement(inst, 0);
+         this.renderTmdParticle(manager, this.tmd_30, this.obj, particleMetrics, this.tpage_56);
++        RENDERER.endInterpolatedElement();
+       }
+       //LAB_800fd7e0
+     }
+diff --git a/src/main/java/legend/game/scripting/ScriptState.java b/src/main/java/legend/game/scripting/ScriptState.java
+index 7a2282fac..40bfc199d 100644
+--- a/src/main/java/legend/game/scripting/ScriptState.java
++++ b/src/main/java/legend/game/scripting/ScriptState.java
+@@ -23,6 +23,7 @@ import java.util.function.BiConsumer;
+ import java.util.function.Function;
+ 
+ import static legend.core.GameEngine.EVENTS;
++import static legend.core.GameEngine.RENDERER;
+ import static legend.game.Scus94491BpeSegment.rcos;
+ import static legend.game.Scus94491BpeSegment.rsin;
+ import static legend.game.Scus94491BpeSegment.simpleRand;
+@@ -291,7 +292,9 @@ public class ScriptState<T extends ScriptedObject> {
+     this.postLifecycleEvent(ScriptLifecycleEvent.Lifecycle.PRE_RENDER_CALLBACK);
+ 
+     if(!this.hasAnyFlag(FLAG_RENDERER_NOT_SET | FLAG_CHILD_SCRIPT)) {
++      RENDERER.beginInterpolated(this);
+       this.renderer_08.accept(this, this.innerStruct_00);
++      RENDERER.endInterpolated();
+     }
+ 
+     this.postLifecycleEvent(ScriptLifecycleEvent.Lifecycle.POST_RENDER_CALLBACK);
+diff --git a/src/main/resources/lod_core/lang/en.lang b/src/main/resources/lod_core/lang/en.lang
+index 9073afd9c..f4beb855f 100644
+--- a/src/main/resources/lod_core/lang/en.lang
++++ b/src/main/resources/lod_core/lang/en.lang
+@@ -275,7 +275,7 @@ lod_core.config.reduce_motion_flashing.help=Reduces some fast motion and flashin
+ lod_core.config.frame_skip.label=Frame Skip
+ lod_core.config.frame_skip.help=Skips frames to increase performance when game speed is higher than 1x.
+ lod_core.config.display_rate.label=Frame Rate
+-lod_core.config.display_rate.help=Draws extra frames between game ticks; the game keeps its original speed (30 ticks per second on the field, 20 in battles). Test version: the extra frames repeat the last image, smooth motion comes later. Only at 1x game speed.
++lod_core.config.display_rate.help=Draws extra frames between game ticks; the game keeps its original speed (60 ticks per second on maps, 20 in battles). In battles, the camera, the characters and most effects move smoothly; elsewhere, the extra frames repeat the last image. Only at 1x game speed.
+ lod_core.config.display_rate.ORIGINAL=Original
+ lod_core.config.display_rate.FPS_60=60 FPS
+ lod_core.config.display_rate.FPS_120=120 FPS
+diff --git a/src/test/java/legend/core/renderer/FramePacerTest.java b/src/test/java/legend/core/renderer/FramePacerTest.java
+index aff2a4344..2b54f0c02 100644
+--- a/src/test/java/legend/core/renderer/FramePacerTest.java
++++ b/src/test/java/legend/core/renderer/FramePacerTest.java
+@@ -121,4 +121,29 @@ class FramePacerTest {
+     assertFalse(pacer.shouldTick(now + 2 * frame));
+     assertTrue(pacer.shouldTick(now + 3 * frame));
+   }
++
++  /** 120 FPS in battle: six frames per tick, each one a sixth further, the last one exactly at the tick */
++  @Test
++  void progressIsEvenBetweenTicks() {
++    for(final int[] rates : new int[][] {{20, 120}, {20, 60}, {30, 60}, {30, 120}}) {
++      final FramePacer pacer = new FramePacer();
++      pacer.configure(rates[0], rates[1]);
++      final int framesPerTick = rates[1] / rates[0];
++      int frame = 0;
++
++      for(long i = 0; i < rates[1] * 5L; i++) {
++        final long now = SECOND + i * SECOND / rates[1];
++        frame = pacer.shouldTick(now) ? 1 : frame + 1;
++        assertEquals((float)frame / framesPerTick, pacer.getProgress(now), 0.01f, "frame " + i);
++      }
++    }
++  }
++
++  @Test
++  void progressWithoutExtraFramesShowsTheLastTick() {
++    final FramePacer pacer = new FramePacer();
++    pacer.configure(20, 0);
++    pacer.shouldTick(SECOND);
++    assertEquals(1.0f, pacer.getProgress(SECOND));
++  }
+ }
+diff --git a/src/test/java/legend/core/renderer/PoseInterpolationTest.java b/src/test/java/legend/core/renderer/PoseInterpolationTest.java
+new file mode 100644
+index 000000000..b57c7dfd1
+--- /dev/null
++++ b/src/test/java/legend/core/renderer/PoseInterpolationTest.java
+@@ -0,0 +1,100 @@
++package legend.core.renderer;
++
++import org.joml.Matrix4f;
++import org.joml.Vector3f;
++import org.junit.jupiter.api.Test;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++class PoseInterpolationTest {
++  private static final float PI = (float)Math.PI;
++
++  private static void assertMatrix(final Matrix4f expected, final Matrix4f actual, final float delta) {
++    assertTrue(expected.equals(actual, delta), "expected\n" + expected + "actual\n" + actual);
++  }
++
++  private static Matrix4f at(final Matrix4f from, final Matrix4f to, final float t) {
++    final PoseInterpolation interpolation = new PoseInterpolation();
++    interpolation.set(from, to);
++    return interpolation.get(t, new Matrix4f());
++  }
++
++  @Test
++  void exactAtBothEnds() {
++    final Matrix4f from = new Matrix4f().translation(100, -20, 3).rotateXYZ(0.3f, 1.2f, -0.4f).scale(1, 2, 0.5f);
++    final Matrix4f to = new Matrix4f().translation(140, -10, 90).rotateXYZ(1.3f, 0.2f, 0.4f).scale(1.1f, 2, 0.7f).rotateX(0.5f);
++    assertEquals(from, at(from, to, 0));
++    assertEquals(to, at(from, to, 1));
++    // No jump next to the ends either
++    assertMatrix(from, at(from, to, 0.0001f), 0.02f);
++    assertMatrix(to, at(from, to, 0.9999f), 0.02f);
++  }
++
++  @Test
++  void rotationFollowsTheArc() {
++    final Matrix4f from = new Matrix4f().rotationY(0.2f).scale(3);
++    final Matrix4f to = new Matrix4f().rotationY(0.2f + PI / 2).scale(3);
++    assertMatrix(new Matrix4f().rotationY(0.2f + PI / 4).scale(3), at(from, to, 0.5f), 0.001f);
++    assertMatrix(new Matrix4f().rotationY(0.2f + PI / 8).scale(3), at(from, to, 0.25f), 0.001f);
++  }
++
++  @Test
++  void takesTheShortWay() {
++    final Matrix4f from = new Matrix4f().rotationZ(PI - 0.1f);
++    final Matrix4f to = new Matrix4f().rotationZ(-PI + 0.1f);
++    assertMatrix(new Matrix4f().rotationZ(PI), at(from, to, 0.5f), 0.001f);
++  }
++
++  @Test
++  void movesAndScalesInAStraightLine() {
++    final Matrix4f from = new Matrix4f().translation(0, 0, 0).scale(1);
++    final Matrix4f to = new Matrix4f().translation(100, 50, -10).scale(2, 1, 3);
++    assertMatrix(new Matrix4f().translation(50, 25, -5).scale(1.5f, 1, 2), at(from, to, 0.5f), 0.001f);
++  }
++
++  @Test
++  void keepsMirroredModelsMirrored() {
++    final Matrix4f from = new Matrix4f().rotationY(0.1f).scale(1, 1, -1);
++    final Matrix4f to = new Matrix4f().rotationY(0.5f).scale(1, 1, -1);
++    assertMatrix(new Matrix4f().rotationY(0.3f).scale(1, 1, -1), at(from, to, 0.5f), 0.001f);
++  }
++
++  @Test
++  void flattenedModelsDontBreak() {
++    final Matrix4f flat = new Matrix4f().translation(10, 0, 0).scale(1, 0, 1);
++    final Matrix4f to = new Matrix4f().translation(20, 0, 0).scale(1, 1, 1);
++
++    for(final Matrix4f result : new Matrix4f[] {at(flat, to, 0.5f), at(to, flat, 0.5f), at(new Matrix4f().scale(0), to, 0.5f)}) {
++      assertTrue(result.isFinite(), result.toString());
++    }
++
++    assertEquals(15, at(flat, to, 0.5f).m30(), 0.001f);
++  }
++
++  @Test
++  void cameraMovesInAStraightLineWhileTurning() {
++    final Matrix4f from = new Matrix4f().rotationY(0.0f).translate(-0, -0, 1000);
++    final Matrix4f to = new Matrix4f().rotationY(0.4f).translate(-200, 50, 1000);
++    final PoseInterpolation view = new PoseInterpolation();
++    view.setView(from, to);
++    assertEquals(from, view.getView(0, new Matrix4f()));
++    assertEquals(to, view.getView(1, new Matrix4f()));
++
++    final Matrix4f half = view.getView(0.5f, new Matrix4f());
++    final Vector3f position = half.invertAffine(new Matrix4f()).getTranslation(new Vector3f());
++    assertTrue(position.equals(new Vector3f(100, -25, -1000), 0.01f), position.toString());
++    assertEquals(0.4f, view.angle(), 0.001f);
++  }
++
++  @Test
++  void cameraCuts() {
++    final float small = PI / 180;
++    assertFalse(FrameInterpolator.isCut(false, small * 20, 1500)); // a fast move
++    assertFalse(FrameInterpolator.isCut(true, small, 50)); // a script following something every tick
++    assertTrue(FrameInterpolator.isCut(true, small * 30, 0));
++    assertTrue(FrameInterpolator.isCut(true, 0, 3000));
++    assertTrue(FrameInterpolator.isCut(false, small * 90, 0)); // nothing moves this fast
++  }
++}
+-- 
+2.56.1.windows.2
+

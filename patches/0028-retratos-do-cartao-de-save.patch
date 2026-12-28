@@ -1,0 +1,186 @@
+From 3cea97c2d797c318ffb170b70da620f2e3c3d291 Mon Sep 17 00:00:00 2001
+From: MichelPLima <109321208+MichelPLima@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 15:23:13 -0300
+Subject: [PATCH] =?UTF-8?q?Cart=C3=A3o=20do=20save:=20retratos=20iguais=20?=
+ =?UTF-8?q?aos=20dos=20outros=20menus?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+O cartão desenhava a cópia de 48x48 do retrato gravada no save. No
+pacote HD, quem a trocava era o MenuDetails, que usa OpenGL de PC e não
+roda no Android, então o Load Game ficava com os retratos originais.
+
+Agora o cartão usa o retrato do atlas do jogo, como o menu principal,
+que o HDMenus já troca. A cópia do save fica para personagens que não
+existem mais. O atlas passa a ser montado também ao abrir a lista de
+saves da tela título: antes só existia depois de carregar um save.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ src/main/java/legend/core/GameEngine.java     |  4 +++
+ .../screens/CampaignSelectionScreen.java      |  4 +++
+ .../screens/controls/SeveredSaveCard.java     | 31 ++++++++++++++++---
+ .../legend/game/saves/SavedCharacter.java     |  9 ++++++
+ .../game/saves/SeveredSavedCharacterV1.java   |  5 +++
+ .../game/saves/SeveredSavedCharacterV2.java   |  5 +++
+ 6 files changed, 54 insertions(+), 4 deletions(-)
+
+diff --git a/src/main/java/legend/core/GameEngine.java b/src/main/java/legend/core/GameEngine.java
+index 5b4085179..e3ffd2f98 100644
+--- a/src/main/java/legend/core/GameEngine.java
++++ b/src/main/java/legend/core/GameEngine.java
+@@ -378,7 +378,11 @@ public final class GameEngine {
+   public static void bootRegistries() {
+     REGISTRY_ACCESS.initializeRemaining();
+     ItemIcon.loadIconMap();
++    createTextureAtlas();
++  }
+ 
++  /** Only needs the registries that {@link #bootMods} initializes, so the menus on the title screen can use it too */
++  public static void createTextureAtlas() {
+     LOGGER.info("Creating texture atlas...");
+     final long t = System.nanoTime();
+ 
+diff --git a/src/main/java/legend/game/inventory/screens/CampaignSelectionScreen.java b/src/main/java/legend/game/inventory/screens/CampaignSelectionScreen.java
+index 19737902f..418feb971 100644
+--- a/src/main/java/legend/game/inventory/screens/CampaignSelectionScreen.java
++++ b/src/main/java/legend/game/inventory/screens/CampaignSelectionScreen.java
+@@ -29,6 +29,7 @@ import static legend.core.GameEngine.CONFIG;
+ import static legend.core.GameEngine.MODS;
+ import static legend.core.GameEngine.SAVES;
+ import static legend.core.GameEngine.bootMods;
++import static legend.core.GameEngine.createTextureAtlas;
+ import static legend.game.FullScreenEffects.fullScreenEffect_800bb140;
+ import static legend.game.FullScreenEffects.startFadeEffect;
+ import static legend.game.Menus.deallocateRenderables;
+@@ -164,6 +165,9 @@ public class CampaignSelectionScreen extends MenuScreen {
+   private void showLoadGameScreen() {
+     startFadeEffect(2, 5);
+ 
++    // The save cards take the portraits from the atlas, which otherwise would only be created once a save is loaded
++    createTextureAtlas();
++
+     menuStack.pushScreen(new LoadGameScreen(this.savedGames, this::onSavedGameSelected, () -> {
+       startFadeEffect(2, 5);
+       menuStack.popScreen();
+diff --git a/src/main/java/legend/game/inventory/screens/controls/SeveredSaveCard.java b/src/main/java/legend/game/inventory/screens/controls/SeveredSaveCard.java
+index 82c10f2a6..5d7c4ff0a 100644
+--- a/src/main/java/legend/game/inventory/screens/controls/SeveredSaveCard.java
++++ b/src/main/java/legend/game/inventory/screens/controls/SeveredSaveCard.java
+@@ -15,11 +15,16 @@ import legend.game.saves.SaveText;
+ import legend.game.inventory.screens.InputPropagation;
+ import legend.game.modding.coremod.CoreMod;
+ import legend.game.saves.SeveredSavedGame;
++import legend.game.textures.TextureAtlas;
++import legend.game.textures.TextureAtlasIcon;
++import org.legendofdragoon.modloader.registries.RegistryId;
+ import org.lwjgl.BufferUtils;
+ 
++import javax.annotation.Nullable;
+ import java.nio.ByteBuffer;
+ 
+ import static legend.core.GameEngine.RENDERER;
++import static legend.core.GameEngine.getTextureAtlas;
+ import static legend.game.SItem.UI_TEXT;
+ import static legend.game.SItem.UI_TEXT_CENTERED;
+ import static legend.game.SItem.getTimestampPart;
+@@ -127,18 +132,36 @@ public class SeveredSaveCard extends BlankSaveCard {
+     return super.inputActionPressed(action, repeat);
+   }
+ 
++  /**
++   * The same portrait as in the other menus, so mods that replace it work here too. The save file only has a small copy of the
++   * original, which is used for characters that aren't registered anymore. Mods may swap the icon at any time, don't keep it.
++   */
++  @Nullable
++  private TextureAtlasIcon getPortrait(final int charIndex) {
++    final TextureAtlas atlas = getTextureAtlas();
++    final RegistryId templateId = this.savedGame.characters.get(charIndex).getTemplateId();
++    return atlas != null && templateId != null ? atlas.getIcon(templateId) : null;
++  }
++
+   @Override
+   protected void render(final int x, final int y) {
+     if(this.savedGame != null) {
+       for(int i = 0; i < 3; i++) {
+         if(this.scroll + i < this.charIndices.size()) {
+           final int charIndex = this.charIndices.getInt(this.scroll + i);
+-          final int vertex = this.charVertices.getInt(charIndex);
++          final TextureAtlasIcon portrait = this.getPortrait(charIndex);
+ 
+           this.transforms.transfer.set(x + 18 + i * 52, y + 8, this.getZ() * 4);
+-          RENDERER.queueOrthoModel(this.obj, this.transforms, QueuedModelStandard.class)
+-            .texture(this.texture)
+-            .vertices(vertex, 4);
++
++          if(portrait != null) {
++            this.transforms.scaling(48.0f, 48.0f, 1.0f);
++            portrait.render(this.transforms);
++          } else {
++            this.transforms.identity();
++            RENDERER.queueOrthoModel(this.obj, this.transforms, QueuedModelStandard.class)
++              .texture(this.texture)
++              .vertices(this.charVertices.getInt(charIndex), 4);
++          }
+         }
+       }
+ 
+diff --git a/src/main/java/legend/game/saves/SavedCharacter.java b/src/main/java/legend/game/saves/SavedCharacter.java
+index c6b23d8fa..58c2da82e 100644
+--- a/src/main/java/legend/game/saves/SavedCharacter.java
++++ b/src/main/java/legend/game/saves/SavedCharacter.java
+@@ -2,9 +2,18 @@ package legend.game.saves;
+ 
+ import legend.game.characters.CharacterData2c;
+ import legend.game.types.GameState52c;
++import org.legendofdragoon.modloader.registries.RegistryId;
++
++import javax.annotation.Nullable;
+ 
+ public interface SavedCharacter {
+   CharacterData2c make(final GameState52c gameState);
+   void render(final SavedGame savedGame, final int x, final int y);
+   boolean inParty();
++
++  /** The character's template, or null if unknown */
++  @Nullable
++  default RegistryId getTemplateId() {
++    return null;
++  }
+ }
+diff --git a/src/main/java/legend/game/saves/SeveredSavedCharacterV1.java b/src/main/java/legend/game/saves/SeveredSavedCharacterV1.java
+index 680d9bcff..411e202b9 100644
+--- a/src/main/java/legend/game/saves/SeveredSavedCharacterV1.java
++++ b/src/main/java/legend/game/saves/SeveredSavedCharacterV1.java
+@@ -63,6 +63,11 @@ public class SeveredSavedCharacterV1 implements SavedCharacter {
+     this.maxMp = maxMp;
+   }
+ 
++  @Override
++  public RegistryId getTemplateId() {
++    return this.templateId;
++  }
++
+   @Override
+   public CharacterData2c make(final GameState52c gameState) {
+     final CharacterTemplate template = REGISTRIES.characterTemplates.getEntry(this.templateId).get();
+diff --git a/src/main/java/legend/game/saves/SeveredSavedCharacterV2.java b/src/main/java/legend/game/saves/SeveredSavedCharacterV2.java
+index 6c3543d05..0a2dd2bbb 100644
+--- a/src/main/java/legend/game/saves/SeveredSavedCharacterV2.java
++++ b/src/main/java/legend/game/saves/SeveredSavedCharacterV2.java
+@@ -48,6 +48,11 @@ public class SeveredSavedCharacterV2 implements SavedCharacter {
+     this.templateId = templateId;
+   }
+ 
++  @Override
++  public RegistryId getTemplateId() {
++    return this.templateId;
++  }
++
+   @Override
+   public CharacterData2c make(final GameState52c gameState) {
+     final CharacterTemplate template = REGISTRIES.characterTemplates.getEntry(this.templateId).get();
+-- 
+2.56.1.windows.2
+

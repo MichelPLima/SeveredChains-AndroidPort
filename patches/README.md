@@ -36,5 +36,7 @@ Patches:
 | 0024 | Adicionais na batalha: os 35 nomes oficiais do Projeto Dragoon (iguais aos da dublagem); `AdditionLetters` monta as letras acentuadas com a fonte do próprio disco nas células livres da textura da batalha (vale também para o pacote HD); na lista da batalha, nome que não cabe encolhe | 4 |
 | 0025 | Alvos ("Todos os inimigos") e estados ("Veneno") traduzíveis na batalha e no cartão do personagem: chaves `lod.battle.target.*`, `lod.status.*.battle` e `lod.status.*.menu` | 4 |
 | 0026 | Nomes em pt_BR iguais aos da lista dos menus do Projeto Dragoon (equipamentos, itens, bens, lugares, capítulos, "Shena"); faixas do mapa-múndi para Mir Sezô e Finiterra | 4 |
+| 0027 | Quadros por segundo, fase 2 (batalha): os quadros extras mostram câmera, modelos 3D, fundo, partículas, faíscas e sprites entre os dois últimos passos; `FrameInterpolator`/`BatchInterpolation`/`PoseInterpolation` no renderer, sem tocar na lógica nem nos campos do `QueuedModel` (os mods HD os copiam); corte de cena não desliza; `-Dsc.interpolate=false` desliga. Corrige a ajuda da opção (mapa a 60 passos/s) | 4 |
+| 0028 | Cartão do save: retratos do atlas do jogo (o `HDMenus` os troca por HD), com a cópia gravada no save de reserva; atlas montado também na lista de saves da tela título | 4 |
 
 Diretório base configurável (`-Dsc.gameDir`): provavelmente desnecessário, porque o app faz `chdir` para a pasta do jogo antes de criar a JVM e o jogo usa caminhos relativos.

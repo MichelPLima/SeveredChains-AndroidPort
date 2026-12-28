@@ -139,6 +139,16 @@ Formato: data, decisão, motivo, status. Não apagar entradas antigas: marcar co
 - Quadros extras rodam pre() (viewport e projeção de renderização) como os quadros de passo; só a lógica, o reset dos lotes e o movimento ficam restritos aos passos (sem isso a imagem tremia no Odin, 0.9.1)
 - Status: fase 1 implementada (patch 0015), testada no PC (título: 120 quadros/s e 30 passos/s estáveis); tremor da 0.9.1 corrigido na 0.9.2; falta confirmar no Odin
 
+## 2026-12-28: fase 2 do 60/120 FPS, interpolação dentro do renderer, começando pela batalha
+- Decisão: a cada passo, o renderer guarda a pose de cada modelo da fila e da câmera; em cada quadro extra desenha um ponto entre os dois últimos passos e devolve a câmera ao lugar. A lógica não sabe disso. O último quadro antes de um passo mostra o estado exato
+- Por que não interpolar nos objetos do jogo: seriam centenas de pontos do upstream alterados. No renderer são 3 classes novas e poucas linhas no resto
+- Os dados ficam fora do QueuedModel: os mods do pacote HD copiam os campos dele por reflexão e trocam entradas da fila
+- Identidade de cada modelo: malha + dono (`ScriptState.render`). Elementos 2D presos à cena e malhas refeitas a cada passo são nomeados um a um (`beginInterpolatedElement`). O que não é reconhecido fica como estava
+- Corte de cena: câmera posta por script que gira mais de 15° ou anda mais de 1200 unidades num passo (cortes reais medidos: 52° ou mais; movimentos: até 8° e 836 unidades)
+- Custo aceito: a imagem da batalha aparece até um passo (50 ms) depois, porque o passo seguinte ainda não existe. Menus, textos e a mira dos Adicionais não atrasam. A opção Original não muda nada
+- Fica para a fase 3: rastro da arma, eletricidade, explosão do Adicional e outros efeitos que refazem a malha na tela; submaps, mapa-múndi e menus. Fase 4: custo no Odin
+- Status: implementado (patch 0027), testado no PC; falta o Odin
+
 ## 2026-12-22: textos fixos do executável traduzidos na tela, pela chave do texto em inglês
 - Decisão: nomes do mapa-múndi (WmapText, lod.wmap.*) e de saves (SaveText, lod.names.*) são traduzidos só na hora de desenhar, com a chave tirada do próprio texto em inglês; sem tradução, fica o original. O que é gravado (saves, nomes de arquivo, pastas) e as comparações do jogo continuam em inglês
 - Motivo: saves antigos e troca de idioma funcionam sem migrar nada; mudança pequena nos arquivos do upstream
