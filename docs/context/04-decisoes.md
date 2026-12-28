@@ -143,6 +143,7 @@ Formato: data, decisão, motivo, status. Não apagar entradas antigas: marcar co
 - Decisão: nomes do mapa-múndi (WmapText, lod.wmap.*) e de saves (SaveText, lod.names.*) são traduzidos só na hora de desenhar, com a chave tirada do próprio texto em inglês; sem tradução, fica o original. O que é gravado (saves, nomes de arquivo, pastas) e as comparações do jogo continuam em inglês
 - Motivo: saves antigos e troca de idioma funcionam sem migrar nada; mudança pequena nos arquivos do upstream
 - Nomes: os que aparecem nos diálogos da tradução do Projeto Dragoon seguem o texto deles (lidos dos DRGN21/22 extraídos, sem distribuir nada); os outros, tradução nossa
+- Atualização (2026-12-28, pedido do Michel): vale a lista oficial dos menus do disco 1 traduzido (S_ITEM.OV_) para equipamentos, itens, bens, estados, lugares e capítulos, e a do BTTL.OV_ para os Adicionais; os diálogos vêm em seguida, e só o que não está em nenhum dos dois é tradução nossa (magias, inimigos, nomes compridos do mapa-múndi). Os textos ficam em `lang/*.pt_BR.lang`; nenhum dado do disco é distribuído. Patches 0023 a 0026
 - Faixa do continente: imagem própria por idioma (LocalizedGfx) desenhada num quad com outro nome, para não ser coberta pelo WarpFX do pacote HD; arte nossa com fonte OFL (Noto Serif), gerada por script
 - Status: implementado (patches 0017, 0019, 0020); falta conferir no Odin
 

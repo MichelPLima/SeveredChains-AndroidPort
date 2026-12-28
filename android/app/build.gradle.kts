@@ -54,8 +54,8 @@ android {
         applicationId = "io.github.michelplima.severedchains"
         minSdk = 28
         targetSdk = 36
-        versionCode = 24
-        versionName = "0.9.5"
+        versionCode = 26
+        versionName = "0.9.7"
 
         ndk {
             abiFilters += "arm64-v8a"

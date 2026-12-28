@@ -1,0 +1,260 @@
+From d416b250a4dfb6cca1c07f411919e0e25fff8518 Mon Sep 17 00:00:00 2001
+From: MichelPLima <109321208+MichelPLima@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 10:01:17 -0300
+Subject: [PATCH] Batalha e cartões: alvos e estados traduzíveis
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+"All allies/All enemies/All" e os estados que piscam no nome do alvo
+("Poisoned") eram fixos no código, assim como os estados do cartão do
+personagem nos menus. Agora são chaves lod.battle.target.*,
+lod.status.*.battle e lod.status.*.menu, com o mesmo texto em inglês.
+
+Em pt_BR, os termos são os dos menus do Projeto Dragoon. No alvo vão os
+substantivos ("Veneno"), que servem para nomes masculinos e femininos.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ lang/lod.pt_BR.lang                           | 32 +++++++++++++--
+ src/main/java/legend/game/SItem.java          | 20 ++++++----
+ .../java/legend/game/combat/ui/BattleHud.java | 13 ++++--
+ .../java/legend/game/types/MenuStatus08.java  |  1 +
+ src/main/resources/lod/lang/en.lang           | 24 +++++++++++
+ .../legend/game/combat/ui/BattleTextTest.java | 40 +++++++++++++++++++
+ 6 files changed, 115 insertions(+), 15 deletions(-)
+ create mode 100644 src/test/java/legend/game/combat/ui/BattleTextTest.java
+
+diff --git a/lang/lod.pt_BR.lang b/lang/lod.pt_BR.lang
+index 7535601a1..a4496884e 100644
+--- a/lang/lod.pt_BR.lang
++++ b/lang/lod.pt_BR.lang
+@@ -705,13 +705,37 @@ lod.battle_actions.characters.sp=SP: %d/%d
+ # Statuses
+ lod.status.poison.name=Veneno
+ lod.status.dispirit.name=Desânimo
+-lod.status.weapon_block.name=Arma travada
+-lod.status.stun.name=Atordoamento
++lod.status.weapon_block.name=Restrição
++lod.status.stun.name=Tontura
+ lod.status.fear.name=Medo
+-lod.status.confuse.name=Confusão
+-lod.status.bewitch.name=Feitiço
++lod.status.confuse.name=Desorientação
++lod.status.bewitch.name=Encantamento
+ lod.status.petrify.name=Petrificação
+ 
++# Estado do alvo na batalha (substantivos, porque o nome do alvo pode ser masculino ou feminino)
++lod.status.poison.battle=Veneno
++lod.status.dispirit.battle=Desânimo
++lod.status.weapon_block.battle=Restrição
++lod.status.stun.battle=Tontura
++lod.status.fear.battle=Medo
++lod.status.confuse.battle=Desorientação
++lod.status.bewitch.battle=Encantamento
++lod.status.petrify.battle=Petrificação
++
++# Estado no cartão do personagem, nos menus (como na tradução do Projeto Dragoon; os dois mais longos abreviados para caber)
++lod.status.poison.menu=Veneno
++lod.status.dispirit.menu=Desân.
++lod.status.stun.menu=Tontura
++lod.status.fear.menu=Medo
++lod.status.confuse.menu=Desorient.
++lod.status.bewitch.menu=Encant.
++lod.status.petrify.menu=Petrificar
++
++# Alvos na batalha
++lod.battle.target.all_allies=Todos os aliados
++lod.battle.target.all_enemies=Todos os inimigos
++lod.battle.target.all=Todos
++
+ # Keybinds
+ lod.input_actions.general_open_inventory.name=Geral: abrir inventário
+ lod.input_actions.general_move_up.name=Geral: mover para cima
+diff --git a/src/main/java/legend/game/SItem.java b/src/main/java/legend/game/SItem.java
+index 3020f6425..2b6cdd7bb 100644
+--- a/src/main/java/legend/game/SItem.java
++++ b/src/main/java/legend/game/SItem.java
+@@ -151,14 +151,14 @@ public final class SItem {
+   public static RegistryId shopId_8007a3b4;
+ 
+   public static final MenuStatus08[] menuStatus_800fba7c = {
+-    new MenuStatus08("Petrify", new FontOptions().colour(TextColour.MIDDLE_BROWN).shadowColour(TextColour.LIGHT_BROWN)),
+-    new MenuStatus08("Charmed", new FontOptions().colour(TextColour.MIDDLE_BROWN).shadowColour(TextColour.LIGHT_BROWN)),
+-    new MenuStatus08("Confused", new FontOptions().colour(TextColour.MIDDLE_BROWN).shadowColour(TextColour.LIGHT_BROWN)),
+-    new MenuStatus08("Fear", new FontOptions().colour(TextColour.PURPLE).shadowColour(TextColour.LIGHT_BROWN)),
+-    new MenuStatus08("Stunned", new FontOptions().colour(TextColour.MIDDLE_BROWN).shadowColour(TextColour.LIGHT_BROWN)),
++    new MenuStatus08("lod.status.petrify.menu", new FontOptions().colour(TextColour.MIDDLE_BROWN).shadowColour(TextColour.LIGHT_BROWN)),
++    new MenuStatus08("lod.status.bewitch.menu", new FontOptions().colour(TextColour.MIDDLE_BROWN).shadowColour(TextColour.LIGHT_BROWN)),
++    new MenuStatus08("lod.status.confuse.menu", new FontOptions().colour(TextColour.MIDDLE_BROWN).shadowColour(TextColour.LIGHT_BROWN)),
++    new MenuStatus08("lod.status.fear.menu", new FontOptions().colour(TextColour.PURPLE).shadowColour(TextColour.LIGHT_BROWN)),
++    new MenuStatus08("lod.status.stun.menu", new FontOptions().colour(TextColour.MIDDLE_BROWN).shadowColour(TextColour.LIGHT_BROWN)),
+     new MenuStatus08("", new FontOptions().colour(TextColour.MIDDLE_BROWN).shadowColour(TextColour.LIGHT_BROWN)),
+-    new MenuStatus08("Dspirit", new FontOptions().colour(TextColour.CYAN).shadowColour(TextColour.MIDDLE_BROWN)),
+-    new MenuStatus08("Poison", new FontOptions().colour(TextColour.LIME).shadowColour(TextColour.GREEN)),
++    new MenuStatus08("lod.status.dispirit.menu", new FontOptions().colour(TextColour.CYAN).shadowColour(TextColour.MIDDLE_BROWN)),
++    new MenuStatus08("lod.status.poison.menu", new FontOptions().colour(TextColour.LIME).shadowColour(TextColour.GREEN)),
+   };
+ 
+   public static final MenuGlyph06[] charSwapGlyphs_80114160 = {
+@@ -1445,7 +1445,11 @@ public final class SItem {
+     }
+ 
+     final MenuStatus08 menuStatus = menuStatus_800fba7c[statusIndex - 1];
+-    renderText(menuStatus.text_00, x, y, menuStatus.colour_04);
++
++    // Blocked weapons have no text
++    if(!menuStatus.text_00.isEmpty()) {
++      renderText(I18n.translate(menuStatus.text_00), x, y, menuStatus.colour_04);
++    }
+ 
+     //LAB_80107f8c
+     return true;
+diff --git a/src/main/java/legend/game/combat/ui/BattleHud.java b/src/main/java/legend/game/combat/ui/BattleHud.java
+index c0887140a..23a4d6d88 100644
+--- a/src/main/java/legend/game/combat/ui/BattleHud.java
++++ b/src/main/java/legend/game/combat/ui/BattleHud.java
+@@ -28,6 +28,7 @@ import legend.game.combat.environment.BattleMenuBackgroundUvMetrics04;
+ import legend.game.combat.environment.CombatPortraitBorderMetrics0c;
+ import legend.game.combat.environment.SpBarBorderMetrics04;
+ import legend.game.combat.types.BattleHudStatLabelMetrics0c;
++import legend.game.i18n.I18n;
+ import legend.game.inventory.WhichMenu;
+ import legend.game.inventory.screens.BattleOptionsCategoryScreen;
+ import legend.game.inventory.screens.FontOptions;
+@@ -131,7 +132,7 @@ public class BattleHud {
+   private static final int[] targetArrowOffsetY_800fb188 = {-20, -18, -16, -14, -12, -14, -16, -18};
+ 
+   /** Targeting ("All allies", "All players", "All") */
+-  private static final String[] targeting_800fb36c = { "All allies", "All enemies", "All" };
++  private static final String[] targeting_800fb36c = { "lod.battle.target.all_allies", "lod.battle.target.all_enemies", "lod.battle.target.all" };
+ 
+   /** Poisoned, Dispirited, Weapon blocked, Stunned, Fearful, Confused, Bewitched, Petrified */
+   public static final String[] ailments_800fb3a0 = {
+@@ -139,6 +140,12 @@ public class BattleHud {
+     "Confused", "Bewitched", "Petrified",
+   };
+ 
++  /** Translation keys of {@link #ailments_800fb3a0} */
++  private static final String[] ailmentKeys = {
++    "lod.status.poison.battle", "lod.status.dispirit.battle", "lod.status.weapon_block.battle", "lod.status.stun.battle", "lod.status.fear.battle",
++    "lod.status.confuse.battle", "lod.status.bewitch.battle", "lod.status.petrify.battle",
++  };
++
+   private static final SpBarBorderMetrics04[] spBarBorderMetrics_800fb46c = {
+     new SpBarBorderMetrics04(1, 6, 39, 6),
+     new SpBarBorderMetrics04(1, 7, 1, 11),
+@@ -771,7 +778,7 @@ public class BattleHud {
+         String str;
+         final Element element;
+         if(targetCombatant == -1) {  // Target all
+-          str = targeting_800fb36c[menu.targetType_50];
++          str = I18n.translate(targeting_800fb36c[menu.targetType_50]);
+           element = LodMod.DIVINE_ELEMENT.get();
+         } else {  // Target single
+           final BattleEntity27c targetBent;
+@@ -832,7 +839,7 @@ public class BattleHud {
+               }
+ 
+               //LAB_800f0ec0
+-              str = ailments_800fb3a0[statusBit];
++              str = I18n.translate(ailmentKeys[statusBit]);
+             }
+           }
+         }
+diff --git a/src/main/java/legend/game/types/MenuStatus08.java b/src/main/java/legend/game/types/MenuStatus08.java
+index 5f723ad02..695fb8fd4 100644
+--- a/src/main/java/legend/game/types/MenuStatus08.java
++++ b/src/main/java/legend/game/types/MenuStatus08.java
+@@ -3,6 +3,7 @@ package legend.game.types;
+ import legend.game.inventory.screens.FontOptions;
+ 
+ public class MenuStatus08 {
++  /** Translation key, or empty for a status without text */
+   public final String text_00;
+   public final FontOptions colour_04;
+ 
+diff --git a/src/main/resources/lod/lang/en.lang b/src/main/resources/lod/lang/en.lang
+index 99528b320..850bf97f6 100644
+--- a/src/main/resources/lod/lang/en.lang
++++ b/src/main/resources/lod/lang/en.lang
+@@ -709,6 +709,30 @@ lod.status.confuse.name=Confusion
+ lod.status.bewitch.name=Bewitchment
+ lod.status.petrify.name=Petrification
+ 
++# Status of the selected target in battle
++lod.status.poison.battle=Poisoned
++lod.status.dispirit.battle=Dispirited
++lod.status.weapon_block.battle=Weapon blocked
++lod.status.stun.battle=Stunned
++lod.status.fear.battle=Fearful
++lod.status.confuse.battle=Confused
++lod.status.bewitch.battle=Bewitched
++lod.status.petrify.battle=Petrified
++
++# Status on the character cards in the menus
++lod.status.poison.menu=Poison
++lod.status.dispirit.menu=Dspirit
++lod.status.stun.menu=Stunned
++lod.status.fear.menu=Fear
++lod.status.confuse.menu=Confused
++lod.status.bewitch.menu=Charmed
++lod.status.petrify.menu=Petrify
++
++# Battle targets
++lod.battle.target.all_allies=All allies
++lod.battle.target.all_enemies=All enemies
++lod.battle.target.all=All
++
+ # Keybinds
+ lod.input_actions.general_open_inventory.name=General: open inventory
+ lod.input_actions.general_move_up.name=General: move up
+diff --git a/src/test/java/legend/game/combat/ui/BattleTextTest.java b/src/test/java/legend/game/combat/ui/BattleTextTest.java
+new file mode 100644
+index 000000000..3194243f3
+--- /dev/null
++++ b/src/test/java/legend/game/combat/ui/BattleTextTest.java
+@@ -0,0 +1,40 @@
++package legend.game.combat.ui;
++
++import org.junit.jupiter.api.Test;
++
++import java.io.IOException;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.Set;
++import java.util.regex.Pattern;
++import java.util.stream.Collectors;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++class BattleTextTest {
++  private static final Pattern KEY = Pattern.compile("\"(lod\\.(?:status\\.\\w+\\.(?:battle|menu)|battle\\.target\\.\\w+))\"");
++
++  /** The keys are in static fields of classes that need the game running, so they're read from the source */
++  @Test
++  void everyStatusAndTargetTextIsTranslated() throws IOException {
++    final Set<String> used = keys(Path.of("src/main/java/legend/game/combat/ui/BattleHud.java"));
++    used.addAll(keys(Path.of("src/main/java/legend/game/SItem.java")));
++
++    assertEquals(18, used.size());
++    assertTrue(lang(Path.of("src/main/resources/lod/lang/en.lang")).containsAll(used));
++    assertTrue(lang(Path.of("lang/lod.pt_BR.lang")).containsAll(used));
++  }
++
++  private static Set<String> keys(final Path source) throws IOException {
++    return KEY.matcher(Files.readString(source, StandardCharsets.UTF_8)).results().map(result -> result.group(1)).collect(Collectors.toSet());
++  }
++
++  private static Set<String> lang(final Path lang) throws IOException {
++    return Files.readAllLines(lang, StandardCharsets.UTF_8).stream()
++      .filter(line -> line.indexOf('=') > 0)
++      .map(line -> line.substring(0, line.indexOf('=')))
++      .collect(Collectors.toSet());
++  }
++}
+-- 
+2.56.1.windows.2
+

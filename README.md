@@ -4,7 +4,7 @@ Unofficial Android port of [Severed Chains](https://github.com/Legend-of-Dragoon
 
 This port is made with the help of AI (Claude Code). It is not affiliated with the Severed Chains team or with Sony. **Please report problems in this repository's [Issues](../../issues), not to the Severed Chains team.**
 
-**Status:** early version (0.8). Download it from [Releases](../../releases/latest). Tested on an AYN Odin 2 Portal (Snapdragon 8 Gen 2, Android 13): title screen, field, battles and cutscenes run. Reports from other devices are welcome.
+**Status:** early version (0.9). Download it from [Releases](../../releases/latest). Tested on an AYN Odin 2 Portal (Snapdragon 8 Gen 2, Android 13): title screen, field, battles and cutscenes run. Reports from other devices are welcome.
 
 ## Installing
 

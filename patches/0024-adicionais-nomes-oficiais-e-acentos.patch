@@ -1,0 +1,460 @@
+From d32cf5a5089be6af1a022e9b8a648d69dd25023f Mon Sep 17 00:00:00 2001
+From: MichelPLima <109321208+MichelPLima@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 09:43:41 -0300
+Subject: [PATCH] Adicionais na batalha: nomes oficiais e letras acentuadas
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Os 35 nomes em pt_BR passam a ser os do Projeto Dragoon (tabela do disco
+1 traduzido), os mesmos que a dublagem grita: "Dois Talhos" no lugar de
+"Corte Duplo".
+
+A fonte de batalha original só tem letras ASCII, e o acento virava
+espaço ("Arp o"). AdditionLetters monta as letras acentuadas com a fonte
+do próprio disco e as põe nas células livres da textura da batalha, com
+os códigos na tabela do jogo; o pacote HD usa a mesma tabela.
+
+Na lista de Adicionais da batalha, nome que invadiria o XP é desenhado
+menor.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ lang/lod.pt_BR.lang                           |  72 +++++-----
+ src/main/java/legend/game/combat/Battle.java  |  14 +-
+ .../game/combat/effects/AdditionLetters.java  | 126 ++++++++++++++++++
+ .../effects/AdditionNameTextEffect1c.java     |  29 ++--
+ .../game/combat/ui/AdditionListMenu.java      |  12 +-
+ .../combat/effects/AdditionLettersTest.java   |  70 ++++++++++
+ 6 files changed, 267 insertions(+), 56 deletions(-)
+ create mode 100644 src/main/java/legend/game/combat/effects/AdditionLetters.java
+ create mode 100644 src/test/java/legend/game/combat/effects/AdditionLettersTest.java
+
+diff --git a/lang/lod.pt_BR.lang b/lang/lod.pt_BR.lang
+index 4131a82f6..7535601a1 100644
+--- a/lang/lod.pt_BR.lang
++++ b/lang/lod.pt_BR.lang
+@@ -644,42 +644,42 @@ lod.spells.miranda_moon_light.description=Aliado: revive 50%%, cura 100%%
+ lod.spells.miranda_gates_of_heaven.name=Portões do Céu
+ lod.spells.miranda_gates_of_heaven.description=Todos: revive e cura 50%%
+ 
+-# Additions
+-lod.additions.double_slash.name=Corte Duplo
+-lod.additions.volcano.name=Vulcão
+-lod.additions.burning_rush.name=Investida Ardente
+-lod.additions.crush_dance.name=Dança Esmagadora
+-lod.additions.madness_hero.name=Herói da Loucura
+-lod.additions.moon_strike.name=Golpe Lunar
+-lod.additions.blazing_dynamo.name=Dínamo Flamejante
+-lod.additions.harpoon.name=Arpão
+-lod.additions.spinning_cane.name=Bastão Giratório
+-lod.additions.rod_typhoon.name=Tufão de Haste
+-lod.additions.gust_of_wind_dance.name=Dança da Ventania
+-lod.additions.flower_storm.name=Tempestade Florida
+-lod.additions.whip_smack.name=Chicotada
+-lod.additions.more_more.name=Mais e Mais
+-lod.additions.hard_blade.name=Lâmina Dura
+-lod.additions.demons_dance.name=Dança Demoníaca
+-lod.additions.double_punch.name=Soco Duplo
+-lod.additions.ferry_of_styx.name=Barca do Estige
+-lod.additions.summon_4_gods.name=Invocar 4 Deuses
+-lod.additions.five_ring_shattering.name=Quebra 5 Anéis
+-lod.additions.hex_hammer.name=Martelo Maldito
+-lod.additions.omni_sweep.name=Varredura Total
+-lod.additions.albert_harpoon.name=Arpão
+-lod.additions.albert_spinning_cane.name=Bastão Giratório
+-lod.additions.albert_rod_typhoon.name=Tufão de Haste
+-lod.additions.albert_gust_of_wind_dance.name=Dança da Ventania
+-lod.additions.albert_flower_storm.name=Tempestade Florida
+-lod.additions.double_smack.name=Pancada Dupla
+-lod.additions.hammer_spin.name=Giro do Martelo
+-lod.additions.cool_boogie.name=Dança Maneira
+-lod.additions.cats_cradle.name=Cama de Gato
+-lod.additions.perky_step.name=Passo Animado
+-lod.additions.pursuit.name=Perseguição
+-lod.additions.inferno.name=Inferno
+-lod.additions.bone_crush.name=Esmaga-ossos
++# Additions: os nomes da tradução do Projeto Dragoon, os mesmos que a dublagem deles grita
++lod.additions.double_slash.name=Dois Talhos
++lod.additions.volcano.name=Vulcânico
++lod.additions.burning_rush.name=Arranque Fervilhante
++lod.additions.crush_dance.name=Embalo Brutal
++lod.additions.madness_hero.name=Insano e Heroico
++lod.additions.moon_strike.name=Ataque Lunático
++lod.additions.blazing_dynamo.name=Fogo Dinâmico
++lod.additions.harpoon.name=Lança de Slambert
++lod.additions.spinning_cane.name=Lança-Rotor
++lod.additions.rod_typhoon.name=Eixo do Tufão
++lod.additions.gust_of_wind_dance.name=Dança do Vendaval
++lod.additions.flower_storm.name=Floreio Tempestuoso
++lod.additions.whip_smack.name=Açoitada
++lod.additions.more_more.name=Mais & Mais
++lod.additions.hard_blade.name=Fibra Ferrenha
++lod.additions.demons_dance.name=Dança Bestial
++lod.additions.double_punch.name=Punho Dobrado
++lod.additions.ferry_of_styx.name=3 Vias Fatais
++lod.additions.summon_4_gods.name=Quaterno Divinal
++lod.additions.five_ring_shattering.name=Quebra dos 5 Anéis
++lod.additions.hex_hammer.name=Septena em 6 Aléns
++lod.additions.omni_sweep.name=Oito Patadas
++lod.additions.albert_harpoon.name=Lança de Slambert
++lod.additions.albert_spinning_cane.name=Lança-Rotor
++lod.additions.albert_rod_typhoon.name=Eixo do Tufão
++lod.additions.albert_gust_of_wind_dance.name=Dança do Vendaval
++lod.additions.albert_flower_storm.name=Floreio Tempestuoso
++lod.additions.double_smack.name=Bate-Bate
++lod.additions.hammer_spin.name=Martelo Rodado
++lod.additions.cool_boogie.name=Malemolente
++lod.additions.cats_cradle.name=Cama-de-Gato
++lod.additions.perky_step.name=Espacatinho
++lod.additions.pursuit.name=Caçada
++lod.additions.inferno.name=Infernal
++lod.additions.bone_crush.name=Quebra-Osso
+ 
+ # Battle actions
+ lod.battle_actions.attack.name=Atacar
+diff --git a/src/main/java/legend/game/combat/Battle.java b/src/main/java/legend/game/combat/Battle.java
+index 0ebcfb99c..26851fa3a 100644
+--- a/src/main/java/legend/game/combat/Battle.java
++++ b/src/main/java/legend/game/combat/Battle.java
+@@ -44,6 +44,7 @@ import legend.game.combat.deff.DeffManager7cc;
+ import legend.game.combat.deff.DeffPart;
+ import legend.game.combat.deff.LoadedDeff24;
+ import legend.game.combat.effects.AdditionCharEffectData0c;
++import legend.game.combat.effects.AdditionLetters;
+ import legend.game.combat.effects.AdditionNameTextEffect1c;
+ import legend.game.combat.effects.AdditionSparksEffect08;
+ import legend.game.combat.effects.AdditionStarburstEffect10;
+@@ -502,10 +503,12 @@ public class Battle extends EngineState<Battle> {
+ 
+   public static final Random seed_800fa754 = new Random();
+ 
+-  /** ASCII chars - [0-9][A-Z][a-z]'-& <null> */
++  /** ASCII chars - [0-9][A-Z][a-z]'-& <accented letters, see {@link AdditionLetters}> <null> */
+   public static final int[] asciiTable_800fa788 = {
+     48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 82, 81, 83, 84, 85, 86, 87, 88, 89, 90, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111,
+-    112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 39, 45, 38, 32, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0,
++    112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 39, 45, 38, 32,
++    'à', 'á', 'â', 'ã', 'é', 'ê', 'í', 'ó', 'ô', 'õ', 'ú', AdditionLetters.CEDILLA,
++    0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0,
+   };
+   public static final int[] charWidthAdjustTable_800fa7cc = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, -1, -1, 0, 1, -1, 0, 4, 2, -1, 1, -2, 0, -2, 0, -1, -2, 0, 1, -1, -1, -2, -1, 0, 0, 1, 1, 1, 1, 1, 3, 1, 1, 5, 4, 1, 5, -2, 1, 1, 1, 1, 3, 2, 3, 1, 1, -3, 1, 1, 2, 4, 2, -1, 6};
+ 
+@@ -5136,7 +5139,10 @@ public class Battle extends EngineState<Battle> {
+    * NOTE: changed param from reference to value
+    */
+   @Method(0x800d3910L)
+-  public int getCharDisplayWidth(final long chr) {
++  public int getCharDisplayWidth(final long accentedChr) {
++    // An accented letter is as wide as the letter without the accent
++    final char chr = AdditionLetters.base((char)accentedChr);
++
+     //LAB_800d391c
+     int charTableOffset;
+     for(charTableOffset = 0; ; charTableOffset++) {
+@@ -8325,7 +8331,7 @@ public class Battle extends EngineState<Battle> {
+         final Tim tim = new Tim(files.get(fileIndex));
+ 
+         if(fileIndex == 0) {
+-          GPU.uploadData15(new Rect4i(704, 256, 64, 256), tim.getImageData());
++          GPU.uploadData15(new Rect4i(704, 256, 64, 256), AdditionLetters.addTo(tim.getImageData()));
+         }
+ 
+         //LAB_800eea20
+diff --git a/src/main/java/legend/game/combat/effects/AdditionLetters.java b/src/main/java/legend/game/combat/effects/AdditionLetters.java
+new file mode 100644
+index 000000000..15b4a431c
+--- /dev/null
++++ b/src/main/java/legend/game/combat/effects/AdditionLetters.java
+@@ -0,0 +1,126 @@
++package legend.game.combat.effects;
++
++import legend.game.unpacker.FileData;
++
++import java.text.Normalizer;
++
++import static legend.game.combat.Battle.asciiTable_800fa788;
++
++/**
++ * Accented letters for the addition names shown in battle. The retail battle font only has ASCII letters, so "Arpão" was drawn
++ * as "Arp o". The missing letters are built from the font of the disc in use (letter + accent) and placed in the free cells of
++ * the battle HUD texture, right after the retail ones, with their codes in {@link legend.game.combat.Battle#asciiTable_800fa788}.
++ *
++ * <p>Mods that redraw this text find the letter by its cell and that table, so they get the accented letters too. "ç" is the
++ * exception: it's drawn as "c" and then the cedilla, whose cell has no letter code, because it hangs below the line.</p>
++ */
++public final class AdditionLetters {
++  private AdditionLetters() { }
++
++  private static final int CELL_SIZE = 12;
++  private static final int CELLS_PER_ROW = 21;
++  private static final int FONT_V = 144;
++  /** Bytes per row of the 256 pixel wide, 4 bits per pixel texture */
++  private static final int STRIDE = 128;
++  /** The rows above the lowercase letters, where the accents go (and the dot of the "i") */
++  private static final int ACCENT_ROWS = 3;
++
++  /** Table code of the cell with the cedilla alone, not a letter */
++  public static final int CEDILLA = -1;
++
++  // Accents in palette indices (1 = white, up to f = darkest), centred on a lowercase letter
++  private static final String[] GRAVE = {"..91...", "...19.."};
++  private static final String[] ACUTE = {"...19..", "..91..."};
++  private static final String[] CIRCUMFLEX = {"..919..", ".19.91."};
++  private static final String[] TILDE = {".119.1.", ".1.911."};
++  private static final String[] CEDILLA_MARK = {"...1...", "..11..."};
++
++  /** The letter without its accent, or the same character when it has none */
++  public static char base(final char chr) {
++    return chr < 0x80 ? chr : Normalizer.normalize(String.valueOf(chr), Normalizer.Form.NFD).charAt(0);
++  }
++
++  /** Cell of a letter or of {@link #CEDILLA}, or -1 if the font doesn't have it */
++  public static int cell(final int code) {
++    for(int i = 0; asciiTable_800fa788[i] != 0; i++) {
++      if(asciiTable_800fa788[i] == code) {
++        return i;
++      }
++    }
++
++    return -1;
++  }
++
++  /** The battle HUD texture (256x256, 4 bits per pixel) with the accented letters added */
++  public static FileData addTo(final FileData texture) {
++    final byte[] pixels = new byte[texture.size()];
++    texture.read(0, pixels, 0, pixels.length);
++
++    for(int cell = 0; asciiTable_800fa788[cell] != 0; cell++) {
++      final int code = asciiTable_800fa788[cell];
++
++      if(code == CEDILLA) {
++        clear(pixels, cell, CELL_SIZE);
++        draw(pixels, cell, 0, 10, CEDILLA_MARK);
++      } else if(code >= 0x80) {
++        copy(pixels, cell(base((char)code)), cell);
++        clear(pixels, cell, ACCENT_ROWS);
++        draw(pixels, cell, code == 'í' ? -2 : 0, 0, accent((char)code));
++      }
++    }
++
++    return new FileData(pixels);
++  }
++
++  private static String[] accent(final char chr) {
++    return switch(Normalizer.normalize(String.valueOf(chr), Normalizer.Form.NFD).charAt(1)) {
++      case '\u0300' -> GRAVE;
++      case '\u0301' -> ACUTE;
++      case '\u0302' -> CIRCUMFLEX;
++      case '\u0303' -> TILDE;
++      default -> throw new IllegalArgumentException("No accent drawn for " + chr);
++    };
++  }
++
++  private static void copy(final byte[] pixels, final int from, final int to) {
++    for(int y = 0; y < CELL_SIZE; y++) {
++      for(int x = 0; x < CELL_SIZE; x++) {
++        set(pixels, to, x, y, get(pixels, from, x, y));
++      }
++    }
++  }
++
++  private static void clear(final byte[] pixels, final int cell, final int rows) {
++    for(int y = 0; y < rows; y++) {
++      for(int x = 0; x < CELL_SIZE; x++) {
++        set(pixels, cell, x, y, 0);
++      }
++    }
++  }
++
++  private static void draw(final byte[] pixels, final int cell, final int x, final int y, final String[] mark) {
++    for(int row = 0; row < mark.length; row++) {
++      for(int column = 0; column < mark[row].length(); column++) {
++        final char pixel = mark[row].charAt(column);
++
++        if(pixel != '.') {
++          set(pixels, cell, x + column, y + row, Character.digit(pixel, 16));
++        }
++      }
++    }
++  }
++
++  private static int get(final byte[] pixels, final int cell, final int x, final int y) {
++    final int u = cell % CELLS_PER_ROW * CELL_SIZE + x;
++    final int v = FONT_V + cell / CELLS_PER_ROW * CELL_SIZE + y;
++    return pixels[v * STRIDE + u / 2] >>> (u & 1) * 4 & 0xf;
++  }
++
++  private static void set(final byte[] pixels, final int cell, final int x, final int y, final int value) {
++    final int u = cell % CELLS_PER_ROW * CELL_SIZE + x;
++    final int v = FONT_V + cell / CELLS_PER_ROW * CELL_SIZE + y;
++    final int index = v * STRIDE + u / 2;
++    final int shift = (u & 1) * 4;
++    pixels[index] = (byte)(pixels[index] & ~(0xf << shift) | value << shift);
++  }
++}
+diff --git a/src/main/java/legend/game/combat/effects/AdditionNameTextEffect1c.java b/src/main/java/legend/game/combat/effects/AdditionNameTextEffect1c.java
+index ddd84ceb4..3157a78d1 100644
+--- a/src/main/java/legend/game/combat/effects/AdditionNameTextEffect1c.java
++++ b/src/main/java/legend/game/combat/effects/AdditionNameTextEffect1c.java
+@@ -11,7 +11,6 @@ import org.joml.Vector3f;
+ 
+ import static legend.core.GameEngine.GPU;
+ import static legend.game.Scus94491BpeSegment.battleUiParts;
+-import static legend.game.combat.Battle.asciiTable_800fa788;
+ 
+ public class AdditionNameTextEffect1c implements ScriptedObject {
+   /** ushort */
+@@ -40,24 +39,24 @@ public class AdditionNameTextEffect1c implements ScriptedObject {
+ 
+   @Method(0x800d37dcL)
+   private void renderAdditionNameChar(final int x, final int y, final String additionName, final int charOffset, final int brightness) {
+-    int charIndex = 0;
++    final char chr = additionName.charAt(charOffset);
+ 
+-    //LAB_800d3838
+-    int chr;
+-    while(true) {
+-      chr = asciiTable_800fa788[charIndex];
++    if(chr == 'ç') {
++      battleUiParts.queueLetter(AdditionLetters.cell('c'), x, y, 0xa, Translucency.B_PLUS_F, brightness, 1.0f, 1.0f);
++      battleUiParts.queueLetter(AdditionLetters.cell(AdditionLetters.CEDILLA), x, y, 0xa, Translucency.B_PLUS_F, brightness, 1.0f, 1.0f);
++      return;
++    }
+ 
+-      if(additionName.charAt(charOffset) == chr) {
+-        break;
+-      }
++    //LAB_800d3838
++    int charIndex = AdditionLetters.cell(chr);
+ 
+-      if(chr == 0) {
+-        //LAB_800d3860
+-        charIndex = 91;
+-        break;
+-      }
++    if(charIndex == -1) {
++      charIndex = AdditionLetters.cell(AdditionLetters.base(chr));
++    }
+ 
+-      charIndex++;
++    if(charIndex == -1) {
++      //LAB_800d3860
++      charIndex = 91;
+     }
+ 
+     //LAB_800d3864
+diff --git a/src/main/java/legend/game/combat/ui/AdditionListMenu.java b/src/main/java/legend/game/combat/ui/AdditionListMenu.java
+index f7c7a0ca2..6e8a6c58c 100644
+--- a/src/main/java/legend/game/combat/ui/AdditionListMenu.java
++++ b/src/main/java/legend/game/combat/ui/AdditionListMenu.java
+@@ -15,11 +15,15 @@ import java.util.ArrayList;
+ import java.util.List;
+ 
+ import static legend.core.GameEngine.CONFIG;
++import static legend.core.GameEngine.DEFAULT_FONT;
+ import static legend.core.GameEngine.REGISTRIES;
+ import static legend.game.Text.renderText;
+ import static legend.lodmod.LodConfig.UI_BACKGROUND_COLOUR;
+ 
+ public class AdditionListMenu extends ListMenu {
++  /** The room for the name before a two-digit XP count */
++  private static final float MAX_NAME_WIDTH = 126.0f;
++
+   private final FontOptions fontOptions = new FontOptions().colour(TextColour.WHITE);
+ 
+   private UiBox description;
+@@ -61,7 +65,13 @@ public class AdditionListMenu extends ListMenu {
+ 
+     this.fontOptions.trim(trim);
+     this.fontOptions.horizontalAlign(HorizontalAlign.LEFT);
+-    renderText(addition.getName(), x, y, this.fontOptions);
++
++    // Longer names (translations) are drawn smaller so they don't run into the XP, on the same baseline
++    final String name = addition.getName();
++    final float nameSize = Math.min(1.0f, MAX_NAME_WIDTH / DEFAULT_FONT.textWidth(name));
++    renderText(name, x, y + (1.0f - nameSize) * 12.0f, this.fontOptions.size(nameSize));
++    this.fontOptions.size(1.0f);
++
+     renderText("/", x + 146, y, this.fontOptions);
+ 
+     this.fontOptions.horizontalAlign(HorizontalAlign.RIGHT);
+diff --git a/src/test/java/legend/game/combat/effects/AdditionLettersTest.java b/src/test/java/legend/game/combat/effects/AdditionLettersTest.java
+new file mode 100644
+index 000000000..3196b6406
+--- /dev/null
++++ b/src/test/java/legend/game/combat/effects/AdditionLettersTest.java
+@@ -0,0 +1,70 @@
++package legend.game.combat.effects;
++
++import legend.game.unpacker.FileData;
++import org.junit.jupiter.api.Test;
++
++import java.io.IOException;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.List;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertNotEquals;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++class AdditionLettersTest {
++  @Test
++  void everyLetterOfThePortugueseAdditionsIsInTheFont() throws IOException {
++    final List<String> names = Files.readAllLines(Path.of("lang/lod.pt_BR.lang"), StandardCharsets.UTF_8).stream()
++      .filter(line -> line.startsWith("lod.additions."))
++      .map(line -> line.substring(line.indexOf('=') + 1))
++      .toList();
++
++    assertEquals(35, names.size());
++
++    for(final String name : names) {
++      for(final char chr : name.toCharArray()) {
++        assertTrue(chr == 'ç' || AdditionLetters.cell(chr) != -1, name + ": " + chr);
++      }
++    }
++  }
++
++  @Test
++  void lettersOutsideTheFontLoseTheAccent() {
++    assertEquals('A', AdditionLetters.base('Á'));
++    assertEquals('s', AdditionLetters.base('ś'));
++    assertEquals('c', AdditionLetters.base('ç'));
++    assertEquals('&', AdditionLetters.base('&'));
++    assertEquals(-1, AdditionLetters.cell('Á'));
++  }
++
++  @Test
++  void accentsOnlyFillTheFreeCellsOfTheTexture() {
++    final byte[] original = new byte[0x8000];
++
++    // An "a" with a solid body, and the rest of the texture with a pattern that must stay as it is
++    java.util.Arrays.fill(original, (byte)0xff);
++    final byte[] accented = AdditionLetters.addTo(new FileData(original)).getBytes();
++
++    final int firstU = 36;
++    final int lastU = 180;
++
++    for(int v = 0; v < 256; v++) {
++      for(int u = 0; u < 256; u += 2) {
++        if(v < 180 || v >= 192 || u < firstU || u >= lastU) {
++          assertEquals((byte)0xff, accented[v * 128 + u / 2], "pixel " + u + ", " + v);
++        }
++      }
++    }
++
++    // "ã" (4th letter added): tilde on the first two rows, letter from the 4th row on
++    final int cell = AdditionLetters.cell('ã');
++    assertEquals(69, cell);
++    final int u = cell % 21 * 12;
++    assertNotEquals(0, accented[180 * 128 + u / 2] | accented[180 * 128 + u / 2 + 1]);
++    assertEquals(0, accented[182 * 128 + u / 2]);
++    assertEquals((byte)0xff, accented[183 * 128 + u / 2]);
++    assertEquals((byte)0xff, original[180 * 128 + u / 2]);
++  }
++}
+-- 
+2.56.1.windows.2
+

@@ -32,5 +32,9 @@ Patches:
 | 0020 | Mapa-múndi: faixa do continente por `LocalizedGfx` (`gfx/wmap/continent_N.<idioma>.png`) num quad próprio, acima da textura do pacote HD; imagens pt_BR geradas por `scripts/gerar-nomes-continente.py` (Noto Serif, OFL) | 4 |
 | 0021 | Créditos do Projeto Dragoon nos nomes de lugares: ajuda da opção Idioma e comentário no `lod.pt_BR.lang` | 4 |
 | 0022 | Dublagem dos golpes: `SharedDiscFiles` pega do disco mais antigo, entrada por entrada, os bancos de som do `SECT/DRGN0.BIN` (gritos de ataque, ataque Dragoon e transformação; a tradução os reempacotou, maiores) e as imagens de mesmo tamanho; os scripts seguem do disco 4 por causa dos patches de lógica; `Unpacker.VERSION` 6 refaz a extração | 4 |
+| 0023 | Nomes dos inimigos traduzíveis: `MonsterText` (chaves `lod.monsters.*` pelo nome em inglês, com o original como reserva) no quadro dos turnos e na seta de alvo; 224 nomes em pt_BR, com os termos dos diálogos do Projeto Dragoon quando existem | 4 |
+| 0024 | Adicionais na batalha: os 35 nomes oficiais do Projeto Dragoon (iguais aos da dublagem); `AdditionLetters` monta as letras acentuadas com a fonte do próprio disco nas células livres da textura da batalha (vale também para o pacote HD); na lista da batalha, nome que não cabe encolhe | 4 |
+| 0025 | Alvos ("Todos os inimigos") e estados ("Veneno") traduzíveis na batalha e no cartão do personagem: chaves `lod.battle.target.*`, `lod.status.*.battle` e `lod.status.*.menu` | 4 |
+| 0026 | Nomes em pt_BR iguais aos da lista dos menus do Projeto Dragoon (equipamentos, itens, bens, lugares, capítulos, "Shena"); faixas do mapa-múndi para Mir Sezô e Finiterra | 4 |
 
 Diretório base configurável (`-Dsc.gameDir`): provavelmente desnecessário, porque o app faz `chdir` para a pasta do jogo antes de criar a JVM e o jogo usa caminhos relativos.

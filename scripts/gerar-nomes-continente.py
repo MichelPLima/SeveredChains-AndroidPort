@@ -17,7 +17,9 @@ NOMES = {
     0: "Sul de Serdio",
     1: "Norte de Serdio",
     3: "Baía Illisa",
+    4: "Mir Sezô",
     6: "Fronteira da Morte",
+    7: "Finiterra",
 }
 
 LARGURA, ALTURA = 1024, 192

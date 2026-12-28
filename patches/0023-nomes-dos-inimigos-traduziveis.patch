@@ -1,0 +1,607 @@
+From dabb2616105309f4c5407134e2125f9c9695fae9 Mon Sep 17 00:00:00 2001
+From: MichelPLima <109321208+MichelPLima@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 09:43:40 -0300
+Subject: [PATCH] Nomes dos inimigos traduzíveis
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Os nomes dos inimigos são uma lista fixa em inglês no código. MonsterText
+procura lod.monsters.<nome em inglês normalizado> no idioma escolhido e
+fica com o original se não houver tradução. Vale para o quadro da ordem
+dos turnos e para a seta de alvo.
+
+224 nomes em pt_BR. A tradução do Projeto Dragoon não traz essa lista:
+os nomes que aparecem nos diálogos deles seguem os deles, o resto foi
+traduzido pelo port.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ lang/lod.pt_BR.lang                           | 227 ++++++++++++++++++
+ src/main/java/legend/game/combat/Battle.java  |   4 +-
+ .../java/legend/game/combat/MonsterText.java  |  31 +++
+ src/main/resources/lod/lang/en.lang           | 226 +++++++++++++++++
+ .../legend/game/combat/MonsterTextTest.java   |  42 ++++
+ 5 files changed, 528 insertions(+), 2 deletions(-)
+ create mode 100644 src/main/java/legend/game/combat/MonsterText.java
+ create mode 100644 src/test/java/legend/game/combat/MonsterTextTest.java
+
+diff --git a/lang/lod.pt_BR.lang b/lang/lod.pt_BR.lang
+index 431195641..4131a82f6 100644
+--- a/lang/lod.pt_BR.lang
++++ b/lang/lod.pt_BR.lang
+@@ -913,3 +913,230 @@ lod.names.mille_seseau=Mille Seseau
+ lod.names.gloriano=Gloriano
+ lod.names.endiness=Endiness
+ lod.names.new_campaign=Nova Campanha
++
++# Nomes dos inimigos (ver MonsterText). A tradução do Projeto Dragoon ainda os traz em inglês: os que falam nos diálogos
++# (Carcereiro de Hellena, Sandorano de Elite, Viragem...) seguem os termos dela, os outros foram traduzidos para o port
++lod.monsters.mantis=Louva-a-deus
++lod.monsters.scissorhands=Mãos de Tesoura
++lod.monsters.spinninghead=Cabeça Giratória
++lod.monsters.sandworm=Verme da Areia
++lod.monsters.sea_dragon=Dragão Marinho
++lod.monsters.land_skater=Patinador Terrestre
++lod.monsters.beastie_dragon=Dragão Bestial
++lod.monsters.manticore=Mantícora
++lod.monsters.goblin=Goblin
++lod.monsters.minotaur=Minotauro
++lod.monsters.hyper_skeleton=Hiperesqueleto
++lod.monsters.basilisk=Basilisco
++lod.monsters.flabby_troll=Troll Flácido
++lod.monsters.evil_spider=Aranha Maligna
++lod.monsters.spider_urchin=Aranha-ouriço
++lod.monsters.strong_man=Fortão
++lod.monsters.dragonfly=Libélula
++lod.monsters.hell_hound=Cão Infernal
++lod.monsters.death=Morte
++lod.monsters.lizard_man=Homem-lagarto
++lod.monsters.white_ape=Macaco Branco
++lod.monsters.assassin_cock=Galo Assassino
++lod.monsters.merman=Tritão
++lod.monsters.glare=Olhar Fulminante
++lod.monsters.berserk_mouse=Rato Furioso
++lod.monsters.dragon_soldier=Soldado Dragão
++lod.monsters.earth_shaker=Abala-terra
++lod.monsters.vampire_kiwi=Kiwi Vampiro
++lod.monsters.myconido=Miconídeo
++lod.monsters.roc=Roca
++lod.monsters.gnome=Gnomo
++lod.monsters.bowling=Boliche
++lod.monsters.freeze_knight=Cavaleiro Gélido
++lod.monsters.fire_spirit=Espírito do Fogo
++lod.monsters.mad_skull=Caveira Louca
++lod.monsters.run_fast=Corre-corre
++lod.monsters.canbria_dayfly=Efêmera de Canbria
++lod.monsters.wyvern=Wyvern
++lod.monsters.trent=Trent
++lod.monsters.spring_hitter=Soco de Mola
++lod.monsters.guillotine=Guilhotina
++lod.monsters.terminator=Exterminador
++lod.monsters.ooparts=OOPARTS
++lod.monsters.fairy=Fada
++lod.monsters.puck=Puck
++lod.monsters.mole=Toupeira
++lod.monsters.screaming_bat=Morcego Gritante
++lod.monsters.succubus=Súcubo
++lod.monsters.mammoth=Mamute
++lod.monsters.metal_fang=Presa de Metal
++lod.monsters.windy_weasel=Doninha do Vento
++lod.monsters.wounded_bear=Urso Ferido
++lod.monsters.erupting_chick=Pintinho Explosivo
++lod.monsters.flying_rat=Rato Voador
++lod.monsters.rainbow_bird=Pássaro Arco-íris
++lod.monsters.living_statue=Estátua Viva
++lod.monsters.madman=Louco
++lod.monsters.wildman=Selvagem
++lod.monsters.gargoyle=Gárgula
++lod.monsters.crescent_bee=Abelha Crescente
++lod.monsters.jelly=Gelatina
++lod.monsters.spiky_beetle=Besouro Espinhoso
++lod.monsters.slug=Lesma
++lod.monsters.witch=Bruxa
++lod.monsters.ugly_balloon=Balão Feioso
++lod.monsters.maximum_volt=Voltagem Máxima
++lod.monsters.crystal_golem=Golem de Cristal
++lod.monsters.rocky_turtle=Tartaruga Rochosa
++lod.monsters.crocodile=Crocodilo
++lod.monsters.frilled_lizard=Lagarto de Gola
++lod.monsters.magician_bogy=Bicho-papão Mago
++lod.monsters.triceratops=Tricerátops
++lod.monsters.stern_fish=Peixe Severo
++lod.monsters.forest_runner=Corredor da Mata
++lod.monsters.magma_fish=Peixe de Magma
++lod.monsters.scud_shark=Tubarão Veloz
++lod.monsters.screw_shell=Concha Espiral
++lod.monsters.potbelly=Barrigudo
++lod.monsters.loner_knight=Cavaleiro Solitário
++lod.monsters.berserker=Berserker
++lod.monsters.professor=Professor
++lod.monsters.psyche_druid=Druida Psíquico
++lod.monsters.gangster=Gângster
++lod.monsters.crafty_thief=Ladrão Astuto
++lod.monsters.undead=Morto-vivo
++lod.monsters.skeleton=Esqueleto
++lod.monsters.will_o_wisp=Fogo-fátuo
++lod.monsters.cursed_jar=Jarro Maldito
++lod.monsters.man_eating_bud=Broto Carnívoro
++lod.monsters.cactus=Cacto
++lod.monsters.mandrake=Mandrágora
++lod.monsters.mermaid=Sereia
++lod.monsters.salamander=Salamandra
++lod.monsters.unicorn=Unicórnio
++lod.monsters.orc=Orc
++lod.monsters.dark_elf=Elfo Sombrio
++lod.monsters.baby_dragon=Filhote de Dragão
++lod.monsters.harpy=Harpia
++lod.monsters.cute_cat=Gato Fofo
++lod.monsters.arrow_shooter=Atirador de Flechas
++lod.monsters.red_hot=Brasa Viva
++lod.monsters.specter=Espectro
++lod.monsters.sandora_elite=Sandorano de Elite
++lod.monsters.knight_of_sandora=Cavaleiro de Sandora
++lod.monsters.slime=Slime
++lod.monsters.fowl_fighter=Ave de Briga
++lod.monsters.killer_bird=Pássaro Assassino
++lod.monsters.plague_rat=Rato da Peste
++lod.monsters.stinger=Ferroador
++lod.monsters.piggy=Porquinho
++lod.monsters.sea_piranha=Piranha do Mar
++lod.monsters.toad_stool=Cogumelo Venenoso
++lod.monsters.mega_sea_dragon=Megadragão Marinho
++lod.monsters.deadly_spider=Aranha Mortal
++lod.monsters.icicle_ball=Bola de Gelo
++lod.monsters.tricky_bat=Morcego Ardiloso
++lod.monsters.mr_bone=Sr. Osso
++lod.monsters.moss_dresser=Manto de Musgo
++lod.monsters.death_purger=Expurgador da Morte
++lod.monsters.scorpion=Escorpião
++lod.monsters.trap_plant=Planta Armadilha
++lod.monsters.aqua_king=Rei Aquático
++lod.monsters.sky_chaser=Caçador dos Céus
++lod.monsters.air_combat=Combate Aéreo
++lod.monsters.treasure_jar=Jarro do Tesouro
++lod.monsters.human_hunter=Caçador de Humanos
++lod.monsters.mountain_ape=Macaco da Montanha
++lod.monsters.roulette_face=Cara de Roleta
++lod.monsters.swift_dragon=Dragão Veloz
++lod.monsters.hellena_warden=Carcereiro de Hellena
++lod.monsters.sandora_soldier=Soldado Sandorano
++lod.monsters.senior_warden=Carcereiro-chefe
++lod.monsters.commander=Comandante
++lod.monsters.blue_bird=Pássaro Azul
++lod.monsters.red_bird=Pássaro Vermelho
++lod.monsters.yellow_bird=Pássaro Amarelo
++lod.monsters.lucky_jar=Jarro da Sorte
++lod.monsters.merchant=Mercador
++lod.monsters.master_tasman=Mestre Tasman
++lod.monsters.rose=Rose
++lod.monsters.fruegel=Fruegel
++lod.monsters.rodriguez=Rodriguez
++lod.monsters.guftas=Guftas
++lod.monsters.kongol=Kongol
++lod.monsters.emperor_doel=Imperador Doel
++lod.monsters.dragoon_doel=Doel Dragoon
++lod.monsters.lloyd=Lloyd
++lod.monsters.missing=Missing
++lod.monsters.feyrbrand=Feyrbrand
++lod.monsters.dummy_lloyd=Falso Lloyd
++lod.monsters.regole=Regole
++lod.monsters.tentacle=Tentáculo
++lod.monsters.divine_dragon=Dragão Divino
++lod.monsters.divine_cannon=Canhão Divino
++lod.monsters.divine_ball=Esfera Divina
++lod.monsters.greham=Greham
++lod.monsters.shirley=Shirley
++lod.monsters.shana=Shana
++lod.monsters.albert=Albert
++lod.monsters.lenus=Lenus
++lod.monsters.damia=Damia
++lod.monsters.syuveil=Syuveil
++lod.monsters.belzac=Belzac
++lod.monsters.kanzas=Kanzas
++lod.monsters.mappi=Mappi
++lod.monsters.gehrich=Gehrich
++lod.monsters.gorgaga=Gorgaga
++lod.monsters.serfius=Serfius
++lod.monsters.danton=Danton
++lod.monsters.atlow=Atlow
++lod.monsters.virage_head=Viragem (cabeça)
++lod.monsters.virage_body=Viragem (corpo)
++lod.monsters.virage_arm=Viragem (braço)
++lod.monsters.s_virage_head=S Viragem (cabeça)
++lod.monsters.s_virage_body=S Viragem (corpo)
++lod.monsters.s_virage_arm=S Viragem (braço)
++lod.monsters.drake_the_bandit=Drake, o Bandido
++lod.monsters.wire=Arame
++lod.monsters.bursting_ball=Bola Explosiva
++lod.monsters.jiango=Jiango
++lod.monsters.urobolus=Urobolus
++lod.monsters.fire_bird=Pássaro de Fogo
++lod.monsters.volcano_ball=Bola Vulcânica
++lod.monsters.grand_jewel=Grande Joia
++lod.monsters.kamuy_s_tree=Árvore de Kamuy
++lod.monsters.ghost_commander=Comandante Fantasma
++lod.monsters.ghost_knight=Cavaleiro Fantasma
++lod.monsters.mazo=Mazo
++lod.monsters.kamuy=Kamuy
++lod.monsters.magician_faust=Mago Faust
++lod.monsters.windigo=Windigo
++lod.monsters.snow_cannon=Canhão de Neve
++lod.monsters.heart=Coração
++lod.monsters.polter_helm=Elmo Polter
++lod.monsters.polter_armor=Armadura Polter
++lod.monsters.polter_sword=Espada Polter
++lod.monsters.divine_dragoon_ghost=Dragão Divino Fantasma
++lod.monsters.ghost_regole=Regole Fantasma
++lod.monsters.ghostfb=Feyrbrand Fantasma
++lod.monsters.vector=Vector
++lod.monsters.selebus=Selebus
++lod.monsters.kubila=Kubila
++lod.monsters.zackwell=Zackwell
++lod.monsters.lavitz_s_spirit=Espírito do Lavitz
++lod.monsters.last_kraken=Último Kraken
++lod.monsters.cleone=Cleone
++lod.monsters.caterpillar=Lagarta
++lod.monsters.pupa=Pupa
++lod.monsters.imago=Imago
++lod.monsters.death_rose=Rosa da Morte
++lod.monsters.claire=Claire
++lod.monsters.indora=Indora
++lod.monsters.light_sword=Espada de Luz
++lod.monsters.shadow_blade=Lâmina das Sombras
++lod.monsters.michael=Michael
++lod.monsters.michael_arm=Michael (braço)
++lod.monsters.michael_core=Michael (núcleo)
++lod.monsters.dark_doel=Doel Sombrio
++lod.monsters.archangel=Arcanjo
++lod.monsters.dragon_spirit=Espírito do Dragão
++lod.monsters.zieg_feld=Zieg Feld
++lod.monsters.melbu_frahma=Melbu Frahma
++lod.monsters.bomb_star=Estrela-bomba
++lod.monsters.monster=Monstro
+diff --git a/src/main/java/legend/game/combat/Battle.java b/src/main/java/legend/game/combat/Battle.java
+index 80ae6c0ca..0ebcfb99c 100644
+--- a/src/main/java/legend/game/combat/Battle.java
++++ b/src/main/java/legend/game/combat/Battle.java
+@@ -8304,7 +8304,7 @@ public class Battle extends EngineState<Battle> {
+ 
+     //LAB_800ee7b0
+     for(int i = 0; i < 3; i++) {
+-      this.melbuMonsterNames_800c6ba8[i] = monsterNames_80112068[melbuMonsterNameIndices_800c6e90[i]];
++      this.melbuMonsterNames_800c6ba8[i] = MonsterText.name(monsterNames_80112068[melbuMonsterNameIndices_800c6e90[i]]);
+     }
+ 
+     this.usedRepeatItems_800c6c3c.clear();
+@@ -8863,7 +8863,7 @@ public class Battle extends EngineState<Battle> {
+   public void loadMonster(final ScriptState<MonsterBattleEntity> state) {
+     //LAB_800eeecc
+     final MonsterBattleEntity monster = state.innerStruct_00;
+-    this.currentEnemyNames_800c69d0[this.monsterCount_800c6b9c] = monsterNames_80112068[monster.charId_272];
++    this.currentEnemyNames_800c69d0[this.monsterCount_800c6b9c] = MonsterText.name(monsterNames_80112068[monster.charId_272]);
+ 
+     //LAB_800eefa8
+     this.monsterBents_800c6b78[this.monsterCount_800c6b9c] = state.index;
+diff --git a/src/main/java/legend/game/combat/MonsterText.java b/src/main/java/legend/game/combat/MonsterText.java
+new file mode 100644
+index 000000000..361c9973e
+--- /dev/null
++++ b/src/main/java/legend/game/combat/MonsterText.java
+@@ -0,0 +1,31 @@
++package legend.game.combat;
++
++import legend.game.i18n.I18n;
++
++import java.util.Locale;
++
++/**
++ * Translations of the enemy names in {@link Monsters#monsterNames_80112068}, shown when choosing a target and in the turn order.
++ * Key: "lod.monsters." + the English name normalized ("Knight of Sandora" = "lod.monsters.knight_of_sandora"). Without a
++ * translation the name stays in English.
++ */
++public final class MonsterText {
++  private MonsterText() { }
++
++  public static String name(final String english) {
++    final String slug = slug(english);
++
++    // One of the names is blank
++    if(slug.isEmpty()) {
++      return english;
++    }
++
++    final String key = "lod.monsters." + slug;
++    final String text = I18n.translate(key);
++    return text == null || text.isEmpty() || text.equals(key) ? english : text;
++  }
++
++  static String slug(final String english) {
++    return english.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
++  }
++}
+diff --git a/src/main/resources/lod/lang/en.lang b/src/main/resources/lod/lang/en.lang
+index 6728ecd42..99528b320 100644
+--- a/src/main/resources/lod/lang/en.lang
++++ b/src/main/resources/lod/lang/en.lang
+@@ -909,3 +909,229 @@ lod.names.mille_seseau=Mille Seseau
+ lod.names.gloriano=Gloriano
+ lod.names.endiness=Endiness
+ lod.names.new_campaign=New Campaign
++
++# Enemy names (see MonsterText)
++lod.monsters.mantis=Mantis
++lod.monsters.scissorhands=Scissorhands
++lod.monsters.spinninghead=Spinninghead
++lod.monsters.sandworm=Sandworm
++lod.monsters.sea_dragon=Sea Dragon
++lod.monsters.land_skater=Land Skater
++lod.monsters.beastie_dragon=Beastie Dragon
++lod.monsters.manticore=Manticore
++lod.monsters.goblin=Goblin
++lod.monsters.minotaur=Minotaur
++lod.monsters.hyper_skeleton=Hyper Skeleton
++lod.monsters.basilisk=Basilisk
++lod.monsters.flabby_troll=Flabby Troll
++lod.monsters.evil_spider=Evil Spider
++lod.monsters.spider_urchin=Spider Urchin
++lod.monsters.strong_man=Strong Man
++lod.monsters.dragonfly=Dragonfly
++lod.monsters.hell_hound=Hell Hound
++lod.monsters.death=Death
++lod.monsters.lizard_man=Lizard Man
++lod.monsters.white_ape=White Ape
++lod.monsters.assassin_cock=Assassin Cock
++lod.monsters.merman=Merman
++lod.monsters.glare=Glare
++lod.monsters.berserk_mouse=Berserk Mouse
++lod.monsters.dragon_soldier=Dragon Soldier
++lod.monsters.earth_shaker=Earth Shaker
++lod.monsters.vampire_kiwi=Vampire Kiwi
++lod.monsters.myconido=Myconido
++lod.monsters.roc=Roc
++lod.monsters.gnome=Gnome
++lod.monsters.bowling=Bowling
++lod.monsters.freeze_knight=Freeze Knight
++lod.monsters.fire_spirit=Fire Spirit
++lod.monsters.mad_skull=Mad Skull
++lod.monsters.run_fast=Run Fast
++lod.monsters.canbria_dayfly=Canbria Dayfly
++lod.monsters.wyvern=Wyvern
++lod.monsters.trent=Trent
++lod.monsters.spring_hitter=Spring Hitter
++lod.monsters.guillotine=Guillotine
++lod.monsters.terminator=Terminator
++lod.monsters.ooparts=OOPARTS
++lod.monsters.fairy=Fairy
++lod.monsters.puck=Puck
++lod.monsters.mole=Mole
++lod.monsters.screaming_bat=Screaming Bat
++lod.monsters.succubus=Succubus
++lod.monsters.mammoth=Mammoth
++lod.monsters.metal_fang=Metal Fang
++lod.monsters.windy_weasel=Windy Weasel
++lod.monsters.wounded_bear=Wounded Bear
++lod.monsters.erupting_chick=Erupting Chick
++lod.monsters.flying_rat=Flying Rat
++lod.monsters.rainbow_bird=Rainbow Bird
++lod.monsters.living_statue=Living Statue
++lod.monsters.madman=Madman
++lod.monsters.wildman=Wildman
++lod.monsters.gargoyle=Gargoyle
++lod.monsters.crescent_bee=Crescent Bee
++lod.monsters.jelly=Jelly
++lod.monsters.spiky_beetle=Spiky Beetle
++lod.monsters.slug=Slug
++lod.monsters.witch=Witch
++lod.monsters.ugly_balloon=Ugly Balloon
++lod.monsters.maximum_volt=Maximum Volt
++lod.monsters.crystal_golem=Crystal Golem
++lod.monsters.rocky_turtle=Rocky Turtle
++lod.monsters.crocodile=Crocodile
++lod.monsters.frilled_lizard=Frilled Lizard
++lod.monsters.magician_bogy=Magician Bogy
++lod.monsters.triceratops=Triceratops
++lod.monsters.stern_fish=Stern Fish
++lod.monsters.forest_runner=Forest Runner
++lod.monsters.magma_fish=Magma Fish
++lod.monsters.scud_shark=Scud Shark
++lod.monsters.screw_shell=Screw Shell
++lod.monsters.potbelly=Potbelly
++lod.monsters.loner_knight=Loner Knight
++lod.monsters.berserker=Berserker
++lod.monsters.professor=Professor
++lod.monsters.psyche_druid=Psyche Druid
++lod.monsters.gangster=Gangster
++lod.monsters.crafty_thief=Crafty Thief
++lod.monsters.undead=Undead
++lod.monsters.skeleton=Skeleton
++lod.monsters.will_o_wisp=Will-o'-Wisp
++lod.monsters.cursed_jar=Cursed Jar
++lod.monsters.man_eating_bud=Man Eating Bud
++lod.monsters.cactus=Cactus
++lod.monsters.mandrake=Mandrake
++lod.monsters.mermaid=Mermaid
++lod.monsters.salamander=Salamander
++lod.monsters.unicorn=Unicorn
++lod.monsters.orc=Orc
++lod.monsters.dark_elf=Dark Elf
++lod.monsters.baby_dragon=Baby Dragon
++lod.monsters.harpy=Harpy
++lod.monsters.cute_cat=Cute Cat
++lod.monsters.arrow_shooter=Arrow Shooter
++lod.monsters.red_hot=Red Hot
++lod.monsters.specter=Specter
++lod.monsters.sandora_elite=Sandora Elite
++lod.monsters.knight_of_sandora=Knight of Sandora
++lod.monsters.slime=Slime
++lod.monsters.fowl_fighter=Fowl Fighter
++lod.monsters.killer_bird=Killer Bird
++lod.monsters.plague_rat=Plague Rat
++lod.monsters.stinger=Stinger
++lod.monsters.piggy=Piggy
++lod.monsters.sea_piranha=Sea Piranha
++lod.monsters.toad_stool=Toad Stool
++lod.monsters.mega_sea_dragon=Mega Sea Dragon
++lod.monsters.deadly_spider=Deadly Spider
++lod.monsters.icicle_ball=Icicle Ball
++lod.monsters.tricky_bat=Tricky Bat
++lod.monsters.mr_bone=Mr. Bone
++lod.monsters.moss_dresser=Moss Dresser
++lod.monsters.death_purger=Death Purger
++lod.monsters.scorpion=Scorpion
++lod.monsters.trap_plant=Trap Plant
++lod.monsters.aqua_king=Aqua King
++lod.monsters.sky_chaser=Sky Chaser
++lod.monsters.air_combat=Air Combat
++lod.monsters.treasure_jar=Treasure Jar
++lod.monsters.human_hunter=Human Hunter
++lod.monsters.mountain_ape=Mountain Ape
++lod.monsters.roulette_face=Roulette Face
++lod.monsters.swift_dragon=Swift Dragon
++lod.monsters.hellena_warden=Hellena Warden
++lod.monsters.sandora_soldier=Sandora Soldier
++lod.monsters.senior_warden=Senior Warden
++lod.monsters.commander=Commander
++lod.monsters.blue_bird=Blue Bird
++lod.monsters.red_bird=Red Bird
++lod.monsters.yellow_bird=Yellow Bird
++lod.monsters.lucky_jar=Lucky Jar
++lod.monsters.merchant=Merchant
++lod.monsters.master_tasman=Master Tasman
++lod.monsters.rose=Rose
++lod.monsters.fruegel=Fruegel
++lod.monsters.rodriguez=Rodriguez
++lod.monsters.guftas=Guftas
++lod.monsters.kongol=Kongol
++lod.monsters.emperor_doel=Emperor Doel
++lod.monsters.dragoon_doel=Dragoon Doel
++lod.monsters.lloyd=Lloyd
++lod.monsters.missing=Missing
++lod.monsters.feyrbrand=Feyrbrand
++lod.monsters.dummy_lloyd=Dummy Lloyd
++lod.monsters.regole=Regole
++lod.monsters.tentacle=Tentacle
++lod.monsters.divine_dragon=Divine Dragon
++lod.monsters.divine_cannon=Divine Cannon
++lod.monsters.divine_ball=Divine Ball
++lod.monsters.greham=Greham
++lod.monsters.shirley=Shirley
++lod.monsters.shana=Shana
++lod.monsters.albert=Albert
++lod.monsters.lenus=Lenus
++lod.monsters.damia=Damia
++lod.monsters.syuveil=Syuveil
++lod.monsters.belzac=Belzac
++lod.monsters.kanzas=Kanzas
++lod.monsters.mappi=Mappi
++lod.monsters.gehrich=Gehrich
++lod.monsters.gorgaga=Gorgaga
++lod.monsters.serfius=Serfius
++lod.monsters.danton=Danton
++lod.monsters.atlow=Atlow
++lod.monsters.virage_head=Virage(head)
++lod.monsters.virage_body=Virage(body)
++lod.monsters.virage_arm=Virage(arm)
++lod.monsters.s_virage_head=S Virage(head)
++lod.monsters.s_virage_body=S Virage(body)
++lod.monsters.s_virage_arm=S Virage(arm)
++lod.monsters.drake_the_bandit=Drake the Bandit
++lod.monsters.wire=Wire
++lod.monsters.bursting_ball=Bursting Ball
++lod.monsters.jiango=Jiango
++lod.monsters.urobolus=Urobolus
++lod.monsters.fire_bird=Fire Bird
++lod.monsters.volcano_ball=Volcano Ball
++lod.monsters.grand_jewel=Grand Jewel
++lod.monsters.kamuy_s_tree=Kamuy's tree
++lod.monsters.ghost_commander=Ghost Commander
++lod.monsters.ghost_knight=Ghost Knight
++lod.monsters.mazo=Mazo
++lod.monsters.kamuy=Kamuy
++lod.monsters.magician_faust=Magician Faust
++lod.monsters.windigo=Windigo
++lod.monsters.snow_cannon=Snow Cannon
++lod.monsters.heart=Heart
++lod.monsters.polter_helm=Polter Helm
++lod.monsters.polter_armor=Polter Armor
++lod.monsters.polter_sword=Polter Sword
++lod.monsters.divine_dragoon_ghost=Divine Dragoon Ghost
++lod.monsters.ghost_regole=Ghost Regole
++lod.monsters.ghostfb=GhostFB
++lod.monsters.vector=Vector
++lod.monsters.selebus=Selebus
++lod.monsters.kubila=Kubila
++lod.monsters.zackwell=Zackwell
++lod.monsters.lavitz_s_spirit=Lavitz's Spirit
++lod.monsters.last_kraken=Last Kraken
++lod.monsters.cleone=Cleone
++lod.monsters.caterpillar=Caterpillar
++lod.monsters.pupa=Pupa
++lod.monsters.imago=Imago
++lod.monsters.death_rose=Death Rose
++lod.monsters.claire=Claire
++lod.monsters.indora=Indora
++lod.monsters.light_sword=Light Sword
++lod.monsters.shadow_blade=Shadow Blade
++lod.monsters.michael=Michael
++lod.monsters.michael_arm=Michael (arm)
++lod.monsters.michael_core=Michael (core)
++lod.monsters.dark_doel=Dark Doel
++lod.monsters.archangel=Archangel
++lod.monsters.dragon_spirit=Dragon Spirit
++lod.monsters.zieg_feld=Zieg Feld
++lod.monsters.melbu_frahma=Melbu Frahma
++lod.monsters.bomb_star=Bomb Star
++lod.monsters.monster=Monster
+diff --git a/src/test/java/legend/game/combat/MonsterTextTest.java b/src/test/java/legend/game/combat/MonsterTextTest.java
+new file mode 100644
+index 000000000..c70eb6b3a
+--- /dev/null
++++ b/src/test/java/legend/game/combat/MonsterTextTest.java
+@@ -0,0 +1,42 @@
++package legend.game.combat;
++
++import org.junit.jupiter.api.Test;
++
++import java.io.IOException;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.Arrays;
++import java.util.Set;
++import java.util.stream.Collectors;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++
++class MonsterTextTest {
++  @Test
++  void slugMatchesTheLangKeys() {
++    assertEquals("knight_of_sandora", MonsterText.slug("Knight of Sandora"));
++    assertEquals("s_virage_head", MonsterText.slug("S Virage(head)"));
++    assertEquals("will_o_wisp", MonsterText.slug("Will-o'-Wisp"));
++    assertEquals("", MonsterText.slug(" "));
++  }
++
++  @Test
++  void everyEnemyHasAnEnglishAndAPortugueseName() throws IOException {
++    final Set<String> names = Arrays.stream(Monsters.monsterNames_80112068)
++      .map(MonsterText::slug)
++      .filter(slug -> !slug.isEmpty())
++      .map(slug -> "lod.monsters." + slug)
++      .collect(Collectors.toSet());
++
++    assertEquals(names, keys(Path.of("src/main/resources/lod/lang/en.lang")));
++    assertEquals(names, keys(Path.of("lang/lod.pt_BR.lang")));
++  }
++
++  private static Set<String> keys(final Path lang) throws IOException {
++    return Files.readAllLines(lang, StandardCharsets.UTF_8).stream()
++      .filter(line -> line.startsWith("lod.monsters."))
++      .map(line -> line.substring(0, line.indexOf('=')))
++      .collect(Collectors.toSet());
++  }
++}
+-- 
+2.56.1.windows.2
+
