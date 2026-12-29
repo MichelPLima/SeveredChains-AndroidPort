@@ -1,4 +1,4 @@
-Atualizado: 2026-12-28
+Atualizado: 2026-12-29
 
 Fase: 3 (M3 "Jogo": etapas 1 a 3 OK no aparelho; o jogo roda até o primeiro submap; bugs visuais em investigação com o build de diagnóstico 0.5.2-m3c). Fases 0 e 2 (M1) concluídas; Fase 1 (Termux) cancelada
 
@@ -142,6 +142,7 @@ Próximo passo (nova sessão a partir daqui):
    - Fora da fase 2, seguem a 20 por segundo: rastro da arma, eletricidade, explosão do Adicional e outros efeitos com malha refeita na tela. Não testados na batalha: magias, itens, transformação Dragoon e chefes
    - Patch 0028: retratos do cartão de save pelo atlas do jogo. Causa: quem os trocava era o MenuDetails, separado no Android por usar OpenGL de PC; caso 2026-12-28-retratos-do-save-sem-hd.md. Reproduzido e conferido no PC sem o jar do mod
    - **App 0.9.8 (versionCode 27, release v0.9.8, canal Teste)**: 0.9.7 + 0027 + 0028. Série 0001-0028 aplica limpo e dá a mesma árvore; 28 testes OK. Não testada no Odin. Falta: Michel conferir no aparelho a batalha em 60/120 (fluidez, engasgos, tempo dos Adicionais com até 50 ms de atraso na imagem), uma magia e uma transformação Dragoon, e os retratos do Load Game
+   - **v0.9.8 promovida ao canal Estável em 2026-12-29**, a pedido do Michel (latest; mesmo APK da pre-release, sha256 b629532b…e1ff, sem recompilar). Substitui a 0.7.0 no Estável. Notas refeitas para quem vem da 0.7.0 (a primeira abertura extrai os discos de novo). Atualização 0.7.0 -> 0.9.8 pelo launcher não testada
    - Próximo passo do 60/120: fase 3 (efeitos refeitos na tela, submaps, mapa-múndi, menus) ou fase 4 (custo no Odin), conforme o teste do Michel
 
 Bloqueios:
